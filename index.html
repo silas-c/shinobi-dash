@@ -1,0 +1,1493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shinobi Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* The game's look (Client/InkUi): blue-black ink, paper-white text, Ryo
+   gold for money, vermillion for the red-ink accents, the brush lettering
+   (Permanent Marker) for the figures that matter, Inter for the rest */
+:root{
+  --bg:#08080e;--panel:#12121b;--raised:#1d1d29;--line:rgba(250,246,236,.07);
+  --text:#faf6ec;--text2:#b4b1c2;--muted:#76738a;
+  --gold:#ffd65a;--gold-soft:rgba(255,214,90,.28);--ret:#6e6a8c;
+  --accent:#ff9678;--good:#8fe6a0;--bad:#ff9678;--grid:rgba(250,246,236,.06);
+  --r:16px;
+  --serif:"Permanent Marker","Marker Felt",cursive;--sans:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4efe2;--panel:#fbf8f0;--raised:#ebe4d3;--line:rgba(8,8,14,.09);
+    --text:#08080e;--text2:#4d4a5c;--muted:#878293;--gold:#a8780a;--gold-soft:rgba(168,120,10,.24);--ret:#8e89a8;
+    --accent:#c4442c;--good:#2f8a45;--bad:#c4442c;--grid:rgba(8,8,14,.07);
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums}
+a{color:inherit}
+header{display:flex;align-items:center;gap:16px;padding:16px 32px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2}
+header h1{font:400 22px/1 var(--serif);margin:0}
+header h1 b{font-weight:400;color:var(--accent)}
+.status{display:inline-flex;align-items:center;color:var(--text2);font-size:13px;background:var(--panel);border-radius:999px;padding:6px 12px}
+.spacer{flex:1}
+.seg{display:flex;gap:6px}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;background:var(--panel);color:var(--text2);font-size:14px;transition:background-color .15s,color .15s}
+.seg button:hover{color:var(--text);background:var(--raised)}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block;margin-right:8px;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent)}
+.dot.off{background:var(--muted);box-shadow:none}
+main{padding:16px 32px 80px;max-width:1440px;margin:0 auto;display:grid;gap:12px;grid-template-columns:repeat(12,1fr)}
+.section-title{grid-column:span 12;font:400 30px/1.15 var(--serif);color:var(--text);margin:48px 0 8px}
+.section-title::after{content:"";display:block;width:56px;height:4px;border-radius:4px;background:var(--accent);margin-top:10px;transform:skewX(-24deg)}
+.section-head{grid-column:span 12;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.section-head .section-title{margin-bottom:8px}
+.search{position:relative;margin-bottom:8px;width:min(340px,100%)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);stroke:var(--muted);pointer-events:none}
+.search input{width:100%;background:var(--panel);border:1px solid transparent;border-radius:999px;color:var(--text);padding:10px 16px 10px 40px;font:14px var(--sans);transition:border-color .15s}
+.search input::placeholder{color:var(--muted)}
+.search input:focus-visible{outline:none;border-color:var(--gold)}
+mark{background:var(--gold-soft);color:inherit;border-radius:3px;padding:0 1px}
+.pick{cursor:pointer;border-radius:10px;margin:-6px -8px;padding:6px 8px;transition:background-color .12s}
+.pick:hover,.pick.on{background:var(--raised)}
+.money.spend .big{color:var(--accent)}
+.status-pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:var(--raised);color:var(--text2)}
+.status-pill.run{color:var(--good)}
+.cr-cell{display:flex;align-items:center;gap:12px}
+.cr-cell img{width:72px;height:40px;object-fit:cover;border-radius:6px;background:var(--raised);flex:none}
+#tip .tt-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:-2px 0 8px;background:var(--panel)}
+/* hover readouts */
+#tip{position:fixed;left:0;top:0;z-index:10;pointer-events:none;opacity:0;transition:opacity .1s;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:180px;max-width:280px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+#tip.on{opacity:1}
+.tt-h{font-weight:600;margin-bottom:6px;color:var(--text)}
+.tt-r{display:flex;justify-content:space-between;gap:16px;color:var(--text2);line-height:1.7}
+.tt-r b{font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt-r i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px}
+.tt-f{color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}
+.chart{touch-action:pan-y}
+.chart [data-b]{transition:opacity .12s}
+.chart.hovering [data-b]{opacity:.35}
+.chart.hovering [data-b].on{opacity:1}
+[data-tip]{cursor:default}
+.card{background:var(--panel);border-radius:var(--r);padding:24px;min-width:0}
+.card h2{font-size:15px;font-weight:500;color:var(--text);margin:0 0 4px}
+.card .hint{color:var(--muted);font-size:13px;margin:0 0 20px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s3{grid-column:span 3}
+
+/* the money panel */
+.money{display:grid;grid-template-columns:minmax(280px,4fr) 8fr;gap:40px;padding:32px}
+.money .label{color:var(--text2);font-size:15px}
+.money .big{font:400 80px/1.1 var(--serif);color:var(--gold);margin:12px 0 8px;white-space:nowrap}
+.money .usd{color:var(--text2);font-size:15px}
+.money .pace{margin-top:8px;font-size:14px;color:var(--muted)}
+.money .pace b{font-weight:500}
+.ob-note{grid-column:span 12;color:var(--muted);font-size:13px;margin:-4px 0 4px}
+.ob-step{display:grid;grid-template-columns:minmax(120px,200px) 1fr 72px 120px;gap:16px;align-items:center;height:40px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ob-step:first-child{border-top:0}
+.ob-step .bar{margin:0}
+.ob-step .n{text-align:right;font-weight:500}
+.ob-step .dr{text-align:right;color:var(--muted);font-size:13px}
+.ob-foot{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--text2);font-size:13px}
+.ob-foot b{font-weight:500;color:var(--text)}
+.ob-t{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ob-t:first-child{border-top:0;padding-top:0}
+.ob-t .n{text-align:right;font-weight:500}
+.ob-t small{color:var(--muted);font-size:12px}
+.ob-t small.down{color:var(--bad)}
+.small-n{color:var(--muted);font-size:12px;margin-left:6px}
+/* each day against a usual day (the 7 days before it) */
+.vs-card{padding:20px 24px}
+.vs-card .hint{margin-bottom:12px}
+.vs-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
+.vs-sum{display:flex;gap:24px;flex-wrap:wrap;font-size:14px}
+.vs-sum div{display:flex;gap:8px;align-items:baseline}
+.vs-sum div>span{color:var(--muted);font-size:13px}
+.vs-sum b{font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+.vs-sum b.up{color:var(--good)}.vs-sum b.down{color:var(--bad)}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start}
+.vs-row{display:grid;grid-template-columns:100px 1fr 80px 80px 72px;align-items:center;gap:16px;height:36px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.vs-row.head{height:24px;border-top:0;color:var(--muted);font-size:12px}
+.vs-row .d small{color:var(--muted);font-size:12px;margin-left:6px}
+.vs-row .e,.vs-row .u,.vs-row .p{text-align:right}
+.vs-row .e{font-weight:500}
+.vs-row .u{color:var(--text2)}
+.vs-row.head .e,.vs-row.head .u{font-weight:400;color:var(--muted)}
+.vs-bar{position:relative;height:8px}
+.vs-bar i{position:absolute;left:0;top:0;height:100%;border-radius:2px;background:var(--gold)}
+.vs-bar i.soft{background:var(--gold-soft)}
+.vs-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text2)}
+.facts{margin-top:32px;display:grid;gap:0}
+.fact{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:12px 0}
+.fact>span:first-child{color:var(--text)}
+.fact .num{text-align:right;font-size:16px;font-weight:500;white-space:nowrap}
+.fact small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+
+.stat .label{display:flex;align-items:center;color:var(--text2);font-size:14px}
+.stat .value{font:400 42px/1.15 var(--serif);margin-top:12px;white-space:nowrap}
+.stat .delta{color:var(--muted);font-size:13px;margin-top:8px}
+.up{color:var(--good)}.down{color:var(--bad)}
+svg text{fill:var(--muted);font:11.5px var(--sans);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:13px;padding:0 10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.sort{cursor:pointer;user-select:none}th.sort:hover,th.sort.on{color:var(--text)}
+td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background-color .12s}
+tbody tr:hover td{background:var(--raised)}
+tbody tr:hover td:first-child{border-radius:8px 0 0 8px}
+tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
+.r{text-align:right}
+.scroll{overflow-x:auto}
+.rows{display:grid;gap:14px}
+.row-top{display:flex;justify-content:space-between;gap:12px}
+.row-top .num{color:var(--text);font-weight:500}
+.row-top small{color:var(--muted);font-weight:400;margin-left:6px}
+.bar{height:6px;border-radius:3px;background:var(--raised);overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;border-radius:3px;background:var(--ret)}
+.bar.gold>i{background:var(--gold)}
+.empty{color:var(--muted);padding:32px 0;text-align:center}
+.legend{display:flex;gap:16px;color:var(--text2);font-size:13px;margin:0 0 16px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.mini{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.mini .value{font-size:36px}
+.muted{color:var(--muted)}
+#gate{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:5}
+#gate form{background:var(--panel);border-radius:20px;padding:32px;width:min(380px,calc(100vw - 32px))}
+#gate h1{font:400 30px/1.2 var(--serif);margin:0 0 6px}
+#gate p{color:var(--text2);margin:0 0 20px;font-size:14px}
+#gate input{width:100%;background:var(--raised);border:0;border-radius:12px;color:var(--text);padding:12px 14px;font:15px var(--sans)}
+#gate input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#gate button{margin-top:12px;width:100%;background:var(--text);color:var(--bg);border:0;border-radius:999px;padding:12px;font:500 15px var(--sans);cursor:pointer}
+#gate .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+@media (max-width:1100px){.vs{grid-template-columns:1fr}.vs>div+div .head{display:none}.s8,.s6,.s4,.s3{grid-column:span 12}.money{grid-template-columns:1fr}.stats4 .s3{grid-column:span 6}}
+@media (max-width:640px){.ob-step{grid-template-columns:1fr 64px 88px}.ob-step .bar{display:none}.vs-bar{display:none}.vs-row{grid-template-columns:56px 1fr 1fr 64px;gap:12px}header{padding:12px 16px;flex-wrap:wrap}main{padding:12px 16px 64px}.money{padding:24px}.money .big{font-size:58px}.stat .value{font-size:36px}.search{width:100%}.stats4 .s3{grid-column:span 12}.seg{width:100%}.seg button{flex:1;text-align:center;padding:7px 8px}.section-title{font-size:28px;margin-top:32px}}
+</style>
+</head>
+<body>
+<div id="gate"><form>
+  <h1>Shinobi Analytics</h1>
+  <p>Enter the dashboard key</p>
+  <input name="k" type="password" autocomplete="current-password" required>
+  <button>Open</button>
+  <div class="err"></div>
+</form></div>
+
+<header>
+  <h1>Shinobi <b>Shenanigans</b></h1>
+  <span class="status" id="updated"><span class="dot off"></span>Connecting</span>
+  <span class="spacer"></span>
+  <div class="seg" id="range" aria-label="Range for charts and tables">
+    <button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button>
+  </div>
+</header>
+
+<main>
+  <!-- money -->
+  <section class="card s12 money">
+    <div>
+      <div class="label">Earned today</div>
+      <div class="big" id="m-day">–</div>
+      <div class="usd" id="m-day-usd"></div>
+      <div class="pace" id="m-day-vs"></div>
+      <div class="facts">
+        <div class="fact"><span>Usual day<small id="m-today-note"></small></span><span class="num" id="m-today">–</span></div>
+        <div class="fact"><span id="m-range-label">Total<small id="m-range-note"></small></span><span class="num" id="m-range">–</span></div>
+        <div class="fact"><span>Last 7 days<small id="m-week-note"></small></span><span class="num" id="m-week">–</span></div>
+        <div class="fact"><span>Next 30 days, at this pace<small id="m-month-note"></small></span><span class="num" id="m-month">–</span></div>
+        <div class="fact"><span>Per player<small>Robux per daily player, last 7 days</small></span><span class="num" id="m-arpdau">–</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>Earned</span><span><i style="background:var(--gold-soft)"></i>On track for, rest of today</span><span><i style="background:var(--text2);height:2px;vertical-align:3px"></i>Usual day</span></div>
+      <div id="c-money" class="chart"></div>
+      <p class="hint" style="margin:12px 0 0">Robux you keep, after Roblox's 30% cut. Dollars use DevEx's standard rate, $38 per 10,000 Robux earned after Sept 5, 2025. The $54 U.S. 18+ rate needs R15-only characters, and this game is R6, so it doesn't apply. Cash-outs start at 30,000 Robux</p>
+    </div>
+  </section>
+
+  <!-- players -->
+  <section class="stats4" style="grid-column:span 12;display:grid;grid-template-columns:repeat(12,1fr);gap:12px">
+    <div class="card stat s3"><div class="label"><span class="dot" id="online-dot"></span>Playing now</div><div class="value" id="p-online">–</div><div class="delta" id="p-online-d"></div></div>
+    <div class="card stat s3"><div class="label">Players per day</div><div class="value" id="p-dau">–</div><div class="delta" id="p-dau-d"></div></div>
+    <div class="card stat s3"><div class="label">Come back next day</div><div class="value" id="p-d1">–</div><div class="delta" id="p-d1-d"></div></div>
+    <div class="card stat s3"><div class="label">Average session</div><div class="value" id="p-sess">–</div><div class="delta" id="p-sess-d"></div></div>
+  </section>
+
+  <!-- each day vs a usual day (compact, under the player stats) -->
+  <section class="card s12 vs-card">
+    <div class="vs-top"><h2>Each day vs a usual day</h2><div class="vs-sum" id="vs-sum"></div></div>
+    <p class="hint">A usual day is the average of the 7 days before it: gold is what the day made, the grey mark its usual day</p>
+    <div class="vs" id="vs-list"></div>
+  </section>
+
+  <section class="card s8">
+    <h2>Playing now, last 24 hours</h2>
+    <p class="hint">Hourly peaks from Roblox, then the live count every minute</p>
+    <div id="c-ccu" class="chart"></div>
+  </section>
+  <section class="card s4">
+    <h2>Servers</h2>
+    <p class="hint" id="servers-hint"></p>
+    <div id="t-servers"></div>
+  </section>
+
+  <section class="card s8">
+    <h2>Players per day</h2>
+    <div class="legend"><span><i style="background:var(--text2)"></i>Returning</span><span><i style="background:var(--gold)"></i>New</span></div>
+    <div id="c-dau" class="chart"></div>
+    <p class="hint" id="dau-pending" style="margin:12px 0 0"></p>
+  </section>
+  <section class="card s4">
+    <h2>New player funnel</h2>
+    <p class="hint">Last 7 days, share of players who joined</p>
+    <div id="t-funnel"></div>
+  </section>
+
+  <!-- training yard (Server/TutorialService) -->
+  <div class="section-head">
+    <h2 class="section-title">Training yard</h2>
+    <div class="seg" id="ob-days" aria-label="Day for the training yard"></div>
+  </div>
+  <p class="ob-note s12" id="ob-note"></p>
+  <section class="card s8">
+    <h2>How far new players get</h2>
+    <p class="hint">Share of players who started the yard. Drop is how many stopped before the next step</p>
+    <div id="ob-funnel"></div>
+  </section>
+  <section class="card s4">
+    <h2>Time per step</h2>
+    <p class="hint">Average time, and how often the step gave up after 30 s idle and moved them on</p>
+    <div id="ob-time"></div>
+  </section>
+  <section class="card s4">
+    <h2>Free fighter picked</h2>
+    <p class="hint" id="ob-pick-hint"></p>
+    <div id="ob-pick"></div>
+  </section>
+  <section class="card s4">
+    <h2>How Rookie Ward ended</h2>
+    <p class="hint">The short protection after the yard</p>
+    <div id="ob-ward"></div>
+  </section>
+  <section class="card s4 stat">
+    <div class="label">PvP kills on first-session players</div>
+    <div class="value" id="ob-kv">–</div>
+    <div class="delta" id="ob-kv-d"></div>
+  </section>
+  <section class="card s12">
+    <h2>Before and after the yard</h2>
+    <p class="hint">New players only. The yard went out during Nov 26 (UTC), so that day mixes both versions</p>
+    <div class="scroll" id="ob-ba"></div>
+  </section>
+
+  <!-- money detail -->
+  <div class="section-head">
+    <h2 class="section-title">Where the Robux comes from</h2>
+    <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search items, buyers" aria-label="Search items and sales" autocomplete="off"></label>
+  </div>
+  <section class="card s6">
+    <h2>By item</h2>
+    <p class="hint" id="items-hint">Robux earned in the selected range</p>
+    <div id="t-items" style="max-height:420px;overflow-y:auto;padding:6px 8px;margin:-6px -8px"></div>
+  </section>
+  <section class="card s6">
+    <h2>Recent sales</h2>
+    <p class="hint" id="sales-hint"></p>
+    <div class="scroll" id="t-sales" style="max-height:420px;overflow-y:auto"></div>
+  </section>
+
+  <!-- ads -->
+  <h2 class="section-title">Ads</h2>
+  <section class="card s12 money spend">
+    <div>
+      <div class="label">Spending per day</div>
+      <div class="big" id="a-day">–</div>
+      <div class="usd" id="a-day-note"></div>
+      <div class="facts">
+        <div class="fact"><span>Today so far<small id="a-today-note"></small></span><span class="num" id="a-today">–</span></div>
+        <div class="fact"><span>Earnings vs ad spend<small id="a-net-note"></small></span><span class="num" id="a-net">–</span></div>
+        <div class="fact"><span>Cost per player from ads<small id="a-cpp-note"></small></span><span class="num" id="a-cpp">–</span></div>
+        <div class="fact"><span>Click rate (CTR)<small id="a-ctr-note"></small></span><span class="num" id="a-ctr">–</span></div>
+        <div class="fact"><span>Cost per click<small id="a-cpc-note"></small></span><span class="num" id="a-cpc">–</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Ad spend</span><span><i style="background:var(--gold)"></i>Earned (DevEx $)</span></div>
+      <div id="c-cr" class="chart"></div>
+      <p class="hint" style="margin:12px 0 0">Sponsored ads from Ads Manager, in real dollars. Earnings are what the game's Robux would cash out for at DevEx's rate, from every player, not only the ones ads brought in. Players from ads are those whose visit came from a sponsored ad, as Roblox reports it (about two days behind)</p>
+    </div>
+  </section>
+  <section class="card s12">
+    <h2>By ad</h2>
+    <p class="hint" id="cr-hint"></p>
+    <div class="scroll" id="t-cr"></div>
+  </section>
+
+  <!-- growth -->
+  <h2 class="section-title">How players find and keep playing the game</h2>
+  <section class="card s6">
+    <h2>Discovery</h2>
+    <p class="hint">From Roblox, selected range</p>
+    <div class="mini" id="disc"></div>
+    <div style="margin-top:20px"><h2 style="margin-bottom:12px">Where players come from</h2><div id="b-AcquisitionSource"></div></div>
+  </section>
+  <section class="card s6">
+    <h2>Retention by first day</h2>
+    <p class="hint">Share of each day's new players who came back</p>
+    <div class="scroll" id="t-ret"></div>
+  </section>
+
+  <!-- audience -->
+  <h2 class="section-title">Audience</h2>
+  <section class="card s4"><h2 style="margin-bottom:16px">Device</h2><div id="b-Platform"></div></section>
+  <section class="card s4"><h2 style="margin-bottom:16px">Age</h2><div id="b-AgeGroupV2"></div></section>
+  <section class="card s4"><h2 style="margin-bottom:16px">Country</h2><div id="b-Country"></div></section>
+
+  <!-- characters, Ryo and quits (Server/Analytics) -->
+  <h2 class="section-title">Characters</h2>
+  <section class="card s12">
+    <h2>Who people play</h2>
+    <p class="hint" id="ch-hint"></p>
+    <div class="scroll" id="t-ch"></div>
+  </section>
+
+  <h2 class="section-title">Ryo</h2>
+  <section class="card s6">
+    <h2>Where Ryo comes from</h2>
+    <p class="hint" id="ryo-in-hint"></p>
+    <div id="b-ryo-in"></div>
+  </section>
+  <section class="card s6">
+    <h2>What Ryo is spent on</h2>
+    <p class="hint" id="ryo-out-hint"></p>
+    <div id="b-ryo-out"></div>
+  </section>
+
+  <h2 class="section-title">Why players leave</h2>
+  <section class="card s6">
+    <h2>What they were doing</h2>
+    <p class="hint" id="q-hint"></p>
+    <div id="b-q-where"></div>
+  </section>
+  <section class="card s6">
+    <h2>How long they had played</h2>
+    <p class="hint">This session, when they left</p>
+    <div id="b-q-sess"></div>
+  </section>
+  <section class="card s6">
+    <h2>Ryo they left with</h2>
+    <p class="hint" id="q-ryo-hint"></p>
+    <div id="b-q-ryo"></div>
+  </section>
+  <section class="card s6">
+    <h2>Characters they owned</h2>
+    <p class="hint">Bought with Ryo, at the time they left</p>
+    <div id="b-q-owned"></div>
+  </section>
+
+  <!-- combat (Server/CombatStats) -->
+  <h2 class="section-title">Combat</h2>
+  <section class="stats4" style="grid-column:span 12;display:grid;grid-template-columns:repeat(12,1fr);gap:12px">
+    <div class="card stat s3"><div class="label">Swings that hit</div><div class="value" id="cb-hit">–</div><div class="delta" id="cb-hit-d"></div></div>
+    <div class="card stat s3"><div class="label">Blocks punished</div><div class="value" id="cb-bp">–</div><div class="delta" id="cb-bp-d"></div></div>
+    <div class="card stat s3"><div class="label">Trades that clash</div><div class="value" id="cb-clash">–</div><div class="delta" id="cb-clash-d"></div></div>
+    <div class="card stat s3"><div class="label">New players quitting after a death</div><div class="value" id="cb-rage">–</div><div class="delta" id="cb-rage-d"></div></div>
+  </section>
+  <section class="card s12">
+    <h2>By ping</h2>
+    <p class="hint">Each fighter's own round trip, over the selected range. Confirm is press to confirmed hit, 95th percentile</p>
+    <div class="scroll" id="t-cb-ping"></div>
+  </section>
+  <section class="card s6">
+    <h2>Trades by ping pair</h2>
+    <p class="hint">Both fighters' M1s reaching each other; repeat clashes are a second clash within a second</p>
+    <div class="scroll" id="t-cb-pairs"></div>
+  </section>
+  <section class="card s6">
+    <h2>By input and first session</h2>
+    <p class="hint">Input as the game reports it; first session means the player's first ever visit</p>
+    <div class="scroll" id="t-cb-split"></div>
+  </section>
+  <section class="card s6">
+    <h2>Dropped strings</h2>
+    <p class="hint">A combo broken while the victim was still stunned, by the hit it broke at</p>
+    <div id="b-cb-drop"></div>
+    <div style="margin-top:20px"><h2 style="margin-bottom:12px">Rejected inputs</h2><div id="b-cb-rej"></div></div>
+  </section>
+  <section class="card s6">
+    <h2>PvP kills</h2>
+    <p class="hint" id="cb-kills-hint"></p>
+    <div class="facts" style="margin-top:0" id="cb-kills"></div>
+  </section>
+
+  <!-- detail -->
+  <h2 class="section-title">Day by day</h2>
+  <section class="card s12">
+    <p class="hint">Roblox's numbers run about two days behind. Newer days use live counts where the game has them</p>
+    <div class="scroll" id="t-daily"></div>
+  </section>
+</main>
+
+<script type="module">
+
+const DEVEX = 0.0038; // USD per Robux
+// Data: Supabase project plsfxdxefoahgmgbcwwe, SQL function public.overview
+// (analytics/supabase/migrations). The publishable key is public by design;
+// the data is gated by the dashboard key the page asks for.
+const SUPABASE = "https://plsfxdxefoahgmgbcwwe.supabase.co";
+const PUBLISHABLE_KEY = "sb_publishable_NcKE241DRCWnRNYusa4uxw_CcL0G_Y6";
+const client = {
+  async query(_fn, args) {
+    const r = await fetch(SUPABASE + "/rest/v1/rpc/overview", {
+      method: "POST",
+      headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((body && body.message) || "HTTP " + r.status);
+    return body;
+  },
+};
+// #preview: lets a check feed sample data to the new sections
+if (location.hash === "#preview") setTimeout(() => { window.dashPreview = (d) => renderPlayers(d); window.dashRender = (d) => render(d); });
+const overview = "overview";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const rbx = (n) => "R$ " + fmt(n);
+const usd = (n) => "$" + (n * DEVEX >= 100 ? fmt(n * DEVEX) : (n * DEVEX).toFixed(2));
+const money2 = (n) => "$" + (n >= 100 ? fmt(n) : n >= 0.0005 && n < 0.1 ? n.toFixed(3) : n.toFixed(2)); // sub-dime costs (per click) keep a third digit
+const pct = (x, digits = 1) => (x == null || !isFinite(x) ? "–" : (Math.round(x * 100 * 10 ** digits) / 10 ** digits).toFixed(digits) + "%");
+const share = (a, b) => (b > 0 ? a / b : null);
+const dur = (min) => { if (min == null) return "–"; const m = Math.floor(min), s = Math.round((min - m) * 60); return m + "m " + String(s).padStart(2, "0") + "s"; };
+const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
+const shortDay = (d) => { const [, m, dd] = d.split("-"); return Number(m) + "/" + Number(dd); };
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const change = (now, before) => {
+  if (!before) return "";
+  const c = (now - before) / before;
+  return '<span class="' + (c >= 0 ? "up" : "down") + '">' + (c >= 0 ? "+" : "") + Math.round(c * 100) + "%</span> vs prior 7 days";
+};
+
+// ---------------------------------------------------------------- hover readouts
+// One floating card. Charts (.chart with a _hover(e) handler) drive it
+// themselves; anything else with a data-tip attribute shows that HTML.
+const tipEl = document.createElement("div");
+tipEl.id = "tip";
+tipEl.setAttribute("role", "tooltip");
+document.body.append(tipEl);
+function showTip(html, e) {
+  if (tipEl._html !== html) { tipEl.innerHTML = html; tipEl._html = html; }
+  tipEl.classList.add("on");
+  const r = tipEl.getBoundingClientRect(), pad = 14;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - pad;
+  tipEl.style.transform = "translate(" + Math.max(8, x) + "px," + Math.max(8, y) + "px)";
+}
+function hideTip() { tipEl.classList.remove("on"); }
+// title, [swatch, label, value] lines, footnote
+const tt = (title, lines, foot) =>
+  '<div class="tt-h">' + esc(title) + "</div>" +
+  lines.filter(Boolean).map(([sw, l, v]) => '<div class="tt-r"><span>' + (sw ? '<i style="background:' + sw + '"></i>' : "") + esc(l) + "</span><b>" + esc(v) + "</b></div>").join("") +
+  (foot ? '<div class="tt-f">' + esc(foot) + "</div>" : "");
+let activeChart = null;
+function onPointer(e) {
+  const c = e.target.closest ? e.target.closest(".chart") : null;
+  if (activeChart && activeChart !== c) { activeChart._leave && activeChart._leave(); activeChart = null; }
+  if (c && c._hover) { activeChart = c; if (!c._hover(e)) hideTip(); return; }
+  const t = e.target.closest ? e.target.closest("[data-tip]") : null;
+  if (t) showTip(t.dataset.tip, e); else hideTip();
+}
+document.addEventListener("pointermove", onPointer);
+document.addEventListener("pointerdown", onPointer);
+document.documentElement.addEventListener("pointerleave", () => { if (activeChart) { activeChart._leave && activeChart._leave(); activeChart = null; } hideTip(); });
+addEventListener("scroll", hideTip, { passive: true });
+// bar charts: hit areas carry data-i; bars carry data-b (dimmed unless hovered)
+function barHover(el, tips) {
+  const clear = () => { el.classList.remove("hovering"); for (const b of el.querySelectorAll("[data-b].on")) b.classList.remove("on"); el._on = null; };
+  el._leave = clear;
+  el._hover = (e) => {
+    const t = e.target.closest ? e.target.closest("[data-i]") : null;
+    if (!t) { clear(); return false; }
+    const i = t.dataset.i;
+    if (el._on !== i) {
+      clear();
+      el._on = i;
+      el.classList.add("hovering");
+      for (const b of el.querySelectorAll('[data-b="' + i + '"]')) b.classList.add("on");
+    }
+    showTip(tips[i], e);
+    return true;
+  };
+}
+// Roblox counts days in UTC, so the dashboard does too: the local time a UTC day starts ("7 PM")
+const rollover = () => { const t = new Date(); t.setUTCHours(24, 0, 0, 0); return t.toLocaleTimeString([], { hour: "numeric", minute: t.getMinutes() ? "2-digit" : undefined }); };
+const longDay = (d) => new Date(d + "T12:00:00Z").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+const signed = (c) => (c >= 0 ? "+" : "") + Math.round(c * 100) + "%";
+
+let key = "";
+try { key = localStorage.getItem("dashKey") || ""; } catch {}
+let days = 30;
+try { days = Number(localStorage.getItem("dashDays")) || 30; } catch {}
+const REFRESH_MS = 5 * 60_000;
+let refreshTimer;
+let refreshRequest = 0;
+
+function gate(message) {
+  $("gate").style.display = "grid";
+  $("gate").querySelector(".err").textContent = message || "";
+  $("gate").querySelector("input").focus();
+}
+$("gate").querySelector("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  key = e.target.k.value.trim();
+  try { localStorage.setItem("dashKey", key); } catch {}
+  $("gate").style.display = "none";
+  refresh();
+});
+for (const b of $("range").querySelectorAll("button")) {
+  b.setAttribute("aria-pressed", String(Number(b.dataset.d) === days));
+  b.addEventListener("click", () => {
+    days = Number(b.dataset.d);
+    try { localStorage.setItem("dashDays", String(days)); } catch {}
+    for (const o of $("range").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+    refresh();
+  });
+}
+// Game events can invalidate the overview many times per minute. Fetch the
+// full report on a fixed cadence and pause when the tab is hidden.
+async function refresh() {
+  clearTimeout(refreshTimer);
+  const request = ++refreshRequest;
+  if (document.hidden) return;
+  if (!key) return gate();
+  try {
+    const data = await client.query(overview, { key, days });
+    if (request === refreshRequest) render(data);
+  } catch (err) {
+    if (request !== refreshRequest) return;
+    if (String(err).includes("bad key")) {
+      try { localStorage.removeItem("dashKey"); } catch {}
+      key = "";
+      gate("That key didn't work");
+    } else {
+      $("updated").innerHTML = '<span class="dot off"></span>Disconnected';
+    }
+  } finally {
+    if (request === refreshRequest && key) refreshTimer = setTimeout(refresh, REFRESH_MS);
+  }
+}
+document.addEventListener("visibilitychange", refresh);
+
+// ---------------------------------------------------------------- charts
+// Smallest even step (1, 2, 5 x 10^n; 2.5 from tens up) that fits the
+// maximum in at most 5 ticks; the top is the first tick above the maximum.
+function niceAxis(max) {
+  max = Math.max(4, max);
+  const mag = Math.pow(10, Math.floor(Math.log10(max / 5)));
+  const steps = [1, 2, 2.5, 5, 10, 20].map((m) => m * mag).filter((s) => s >= 1 && (s >= 10 || Number.isInteger(s)));
+  const step = steps.find((s) => Math.ceil(max / s) <= 5) || steps[steps.length - 1];
+  return { top: Math.ceil(max / step) * step, step };
+}
+function frame(w, h, pl, pr, pt, pb, yMax, step, yFmt) {
+  let g = "";
+  const Y = (y) => pt + (1 - y / yMax) * (h - pt - pb);
+  for (let v = 0; v <= yMax + 1e-9; v += step) {
+    const y = Y(v);
+    g += '<line x1="' + pl + '" x2="' + (w - pr) + '" y1="' + y + '" y2="' + y + '" stroke="' + css("--grid") + '"/>';
+    g += '<text x="' + (pl - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + (yFmt ? yFmt(v) : fmt(v)) + "</text>";
+  }
+  return { g, Y };
+}
+const svg = (w, h, inner, label) => '<svg role="img" aria-label="' + esc(label) + '" width="100%" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">' + inner + "</svg>";
+
+// "+18%" in green / "−9%" in red, against an expected figure
+const vsText = (got, exp) => { const c = (got - exp) / exp; return '<b class="' + (c >= 0 ? "up" : "down") + '">' + (c >= 0 ? "+" : "−") + Math.abs(Math.round(c * 100)) + "%</b>"; };
+
+// Each day vs a usual day: newest first, drawn like the chart (gold bar, grey mark).
+function renderVs(all, todayKey) {
+  const list = all.filter((r) => r.expected > 0).slice(-8).reverse();
+  if (!list.length) { $("vs-sum").innerHTML = ""; $("vs-list").innerHTML = '<div class="empty">Needs a few days of sales first</div>'; return; }
+  const full = list.filter((r) => r.day !== todayKey).slice(0, 7);
+  const beat = full.filter((r) => r.earned >= r.expected).length;
+  const diff = full.reduce((n, r) => n + r.earned - r.expected, 0);
+  $("vs-sum").innerHTML = full.length ? "<div><span>Better than usual</span><b>" + beat + " of the last " + full.length + " days</b></div>" +
+    '<div><span>Made beyond usual, those days</span><b class="' + (diff >= 0 ? "up" : "down") + '">' + (diff >= 0 ? "+" : "−") + rbx(Math.abs(diff)) + "</b></div>" : "";
+  const max = Math.max(...list.map((r) => Math.max(r.earned + (r.projected || 0), r.expected)));
+  const W = (n) => ((n / max) * 100).toFixed(1) + "%";
+  const head = '<div class="vs-row head"><span>Day</span><span></span><span class="e">Made</span><span class="u">Usual day</span><span class="p">Difference</span></div>';
+  const row = (r) => {
+    const now = r.day === todayKey;
+    const bar = '<div class="vs-bar">' + (now && r.projected > 0 ? '<i class="soft" style="width:' + W(r.earned + r.projected) + '"></i>' : "") + '<i style="width:' + W(r.earned) + '"></i><em style="left:' + W(r.expected) + '"></em></div>';
+    return '<div class="vs-row"><div class="d">' + (now ? "Today" : shortDay(r.day)) + "<small>" + (now ? "so far" : longDay(r.day).split(",")[0]) + "</small></div>" + bar +
+      '<div class="e">' + rbx(r.earned) + '</div><div class="u">' + rbx(r.expected) + "</div>" +
+      '<div class="p">' + (now ? '<span class="muted">' + Math.round((r.earned / r.expected) * 100) + "%</span>" : vsText(r.earned, r.expected)) + "</div></div>";
+  };
+  const half = Math.ceil(list.length / 2);
+  $("vs-list").innerHTML = [list.slice(0, half), list.slice(half)].filter((c) => c.length).map((c) => "<div>" + head + c.map(row).join("") + "</div>").join("");
+}
+
+// Earnings per day: bars, with a tick for a usual day (the 7 days before).
+function moneyChart(el, rows) {
+  const w = el.clientWidth || 800, h = w < 600 ? 240 : 380, pl = 56, pr = 8, pt = 8, pb = 24;
+  if (!rows.some((r) => r.earned > 0)) { el._hover = null; el.innerHTML = '<div class="empty">No sales in this range yet</div>'; return; }
+  const { top: yMax, step } = niceAxis(Math.max(...rows.map((r) => Math.max(r.earned + (r.projected || 0), r.expected || 0))));
+  const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
+  let g = grid, hits = "";
+  const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
+  const every = Math.ceil(rows.length / 10);
+  const gold = css("--gold"), soft = css("--gold-soft"), ink2 = css("--text2");
+  const todayKey = dayKey(Date.now());
+  const tips = [];
+  let ticks = "";
+  rows.forEach((r, i) => {
+    const x = pl + slot * i + (slot - bw) / 2, cx = x + bw / 2;
+    const y1 = Y(r.earned);
+    g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - y1).toFixed(1) + '" rx="2" fill="' + gold + '"/>';
+    if (r.projected > 0) {
+      const y2 = Y(r.earned + r.projected);
+      g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + y2.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, y1 - y2).toFixed(1) + '" rx="2" fill="' + soft + '"/>';
+    }
+    if (r.expected != null) ticks += '<line x1="' + (x - 3).toFixed(1) + '" x2="' + (x + bw + 3).toFixed(1) + '" y1="' + Y(r.expected).toFixed(1) + '" y2="' + Y(r.expected).toFixed(1) + '" stroke="' + ink2 + '" stroke-width="2" stroke-linecap="round" pointer-events="none"/>';
+    if (i % every === 0) g += '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle">' + shortDay(r.day) + "</text>";
+    hits += '<rect data-i="' + i + '" x="' + (pl + slot * i).toFixed(1) + '" y="' + pt + '" width="' + slot.toFixed(1) + '" height="' + (h - pt - pb) + '" fill="transparent"/>';
+    const isToday = r.day === todayKey;
+    tips.push(tt(longDay(r.day) + (isToday ? " (UTC) · current day" : ""), [
+      [gold, isToday ? "Earned so far" : "Earned", rbx(r.earned) + " · " + usd(r.earned)],
+      isToday && r.forecast > 0 && [soft, "On track for", rbx(r.forecast)],
+      r.expected != null && [ink2, "Usual day", rbx(r.expected)],
+      !isToday && r.expected && ["", "vs usual", signed((r.earned - r.expected) / r.expected) + " · " + (r.earned >= r.expected ? "+" : "−") + rbx(Math.abs(r.earned - r.expected))],
+      r.dau && ["", isToday ? "Players so far" : "Players", fmt(r.dau)],
+      !isToday && r.dau && r.earned && ["", "Per player", "R$ " + (r.earned / r.dau).toFixed(2)],
+      !isToday && r.payers != null && ["", "Paying players", fmt(r.payers) + (r.dau ? " · " + pct(r.payers / r.dau) : "")],
+    ], isToday ? "Days run on UTC, like Roblox's own stats: this one began at " + rollover() + " your time and ends at " + rollover() + " tomorrow. A usual day is the average of the 7 days before. On track for: made so far, plus a usual day's share of the hours left" : "A usual day is the average of the 7 days before. Robux kept after Roblox's 30% cut"));
+  });
+  el.innerHTML = svg(w, h, g + ticks + hits, "Robux earned per day, with a mark for a usual day");
+  barHover(el, tips);
+}
+
+// Line over time with a hover cursor; tipFor(point, index) gives the readout.
+function lineChart(el, pts, { x0, x1, xTicks, xFmt, label, tipFor }) {
+  const w = el.clientWidth || 800, h = 200, pl = 40, pr = 12, pt = 8, pb = 22;
+  if (pts.length < 2) { el._hover = null; el.innerHTML = '<div class="empty">Waiting for data</div>'; return; }
+  const { top: yMax, step } = niceAxis(Math.max(...pts.map((p) => p[1])));
+  const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
+  let g = grid;
+  const X = (x) => pl + ((x - x0) / (x1 - x0 || 1)) * (w - pl - pr);
+  for (const x of xTicks) g += '<text x="' + X(x) + '" y="' + (h - 6) + '" text-anchor="middle">' + xFmt(x) + "</text>";
+  const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+  const gold = css("--gold");
+  g += '<path d="' + d + "L" + X(pts[pts.length - 1][0]) + " " + Y(0) + "L" + X(pts[0][0]) + " " + Y(0) + 'Z" fill="' + gold + '" opacity=".1"/>';
+  g += '<path d="' + d + '" fill="none" stroke="' + gold + '" stroke-width="2" stroke-linejoin="round"/>';
+  const lastPt = pts[pts.length - 1];
+  g += '<circle cx="' + X(lastPt[0]) + '" cy="' + Y(lastPt[1]) + '" r="3.5" fill="' + gold + '"/>';
+  g += '<g class="cur" style="display:none" pointer-events="none"><line y1="' + pt + '" y2="' + (h - pb) + '" stroke="' + css("--text2") + '" stroke-dasharray="3 3"/><circle r="5" fill="' + gold + '" stroke="' + css("--panel") + '" stroke-width="2"/></g>';
+  g += '<rect x="' + pl + '" y="' + pt + '" width="' + (w - pl - pr) + '" height="' + (h - pt - pb) + '" fill="transparent"/>';
+  el.innerHTML = svg(w, h, g, label);
+  const svgEl = el.querySelector("svg"), cur = el.querySelector(".cur"), line = cur.querySelector("line"), dot = cur.querySelector("circle");
+  el._leave = () => { cur.style.display = "none"; };
+  el._hover = (e) => {
+    const box = svgEl.getBoundingClientRect();
+    const mx = ((e.clientX - box.left) / box.width) * w;
+    if (mx < pl - 4 || mx > w - pr + 4) { cur.style.display = "none"; return false; }
+    let best = 0;
+    for (let i = 1; i < pts.length; i++) if (Math.abs(X(pts[i][0]) - mx) < Math.abs(X(pts[best][0]) - mx)) best = i;
+    const p = pts[best], px = X(p[0]), py = Y(p[1]);
+    line.setAttribute("x1", px); line.setAttribute("x2", px);
+    dot.setAttribute("cx", px); dot.setAttribute("cy", py);
+    cur.style.display = "";
+    showTip(tipFor ? tipFor(p, best) : tt(String(p[0]), [["", "Value", fmt(p[1])]]), e);
+    return true;
+  };
+}
+
+// Stacked bars: returning (neutral) under new (gold).
+function playersChart(el, rows) {
+  const w = el.clientWidth || 800, h = 300, pl = 48, pr = 8, pt = 8, pb = 24;
+  if (!rows.some((r) => r.dau > 0)) { el._hover = null; el.innerHTML = '<div class="empty">No players in this range</div>'; return; }
+  const { top: yMax, step } = niceAxis(Math.max(...rows.map((r) => r.dau)));
+  const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
+  let g = grid, hits = "";
+  const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
+  const every = Math.ceil(rows.length / 10);
+  const retC = css("--ret"), gold = css("--gold"), tips = [];
+  rows.forEach((r, i) => {
+    const x = pl + slot * i + (slot - bw) / 2, cx = x + bw / 2;
+    const ret = Math.max(0, r.dau - r.newPlayers);
+    const yr = Y(ret), yt = Y(r.dau);
+    g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + yr.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - yr).toFixed(1) + '" fill="' + retC + '"/>';
+    g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, yr - yt).toFixed(1) + '" rx="2" fill="' + gold + '"/>';
+    if (i % every === 0) g += '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle">' + shortDay(r.day) + "</text>";
+    hits += '<rect data-i="' + i + '" x="' + (pl + slot * i).toFixed(1) + '" y="' + pt + '" width="' + slot.toFixed(1) + '" height="' + (h - pt - pb) + '" fill="transparent"/>';
+    tips.push(tt(longDay(r.day), [
+      ["", "Players", fmt(r.dau)],
+      [gold, "New", fmt(r.newPlayers) + (r.dau ? " · " + pct(r.newPlayers / r.dau, 0) : "")],
+      [retC, "Returning", fmt(ret)],
+      r.peak != null && ["", "Peak online", fmt(r.peak)],
+      r.sessionMin != null && ["", "Avg session", dur(r.sessionMin)],
+      r.d1 != null && ["", "Came back next day", pct(r.d1)],
+    ], r.roblox ? "From Roblox" : "Live count from the game"));
+  });
+  el.innerHTML = svg(w, h, g + hits, "Players per day");
+  barHover(el, tips);
+}
+
+// Ad spend (vermillion) beside what the day earned in DevEx dollars (gold).
+function adsChart(el, rows) {
+  const w = el.clientWidth || 800, h = w < 600 ? 240 : 320, pl = 48, pr = 8, pt = 8, pb = 24;
+  if (!rows.some((r) => r.adSpend > 0)) { el._hover = null; el.innerHTML = '<div class="empty">No ad spend in this range</div>'; return; }
+  const usdOf = (r) => r.earned * DEVEX;
+  const { top: yMax, step } = niceAxis(Math.max(...rows.map((r) => Math.max(r.adSpend, usdOf(r)))));
+  const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step, (v) => "$" + fmt(v));
+  let g = grid, hits = "";
+  const slot = (w - pl - pr) / rows.length, bw = Math.max(2, Math.min(16, slot * 0.33));
+  const every = Math.ceil(rows.length / 10);
+  const red = css("--accent"), gold = css("--gold"), tips = [];
+  const todayKey = dayKey(Date.now());
+  rows.forEach((r, i) => {
+    const cx = pl + slot * i + slot / 2;
+    const ys = Y(r.adSpend), ye = Y(usdOf(r));
+    g += '<rect data-b="' + i + '" x="' + (cx - bw - 1).toFixed(1) + '" y="' + ys.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - ys).toFixed(1) + '" rx="2" fill="' + red + '"/>';
+    g += '<rect data-b="' + i + '" x="' + (cx + 1).toFixed(1) + '" y="' + ye.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - ye).toFixed(1) + '" rx="2" fill="' + gold + '"/>';
+    if (i % every === 0) g += '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle">' + shortDay(r.day) + "</text>";
+    hits += '<rect data-i="' + i + '" x="' + (pl + slot * i).toFixed(1) + '" y="' + pt + '" width="' + slot.toFixed(1) + '" height="' + (h - pt - pb) + '" fill="transparent"/>';
+    const isToday = r.day === todayKey, net = usdOf(r) - r.adSpend;
+    tips.push(tt(longDay(r.day) + (isToday ? " (UTC) · current day" : ""), [
+      [red, isToday ? "Spent so far" : "Spent on ads", money2(r.adSpend)],
+      [gold, isToday ? "Earned so far" : "Earned", money2(usdOf(r))],
+      ["", "Earned minus ad spend", (net >= 0 ? "+" : "−") + money2(Math.abs(net))],
+      r.adImpressions && ["", "Ad views", fmt(r.adImpressions)],
+      r.adClicks && ["", "Clicks", fmt(r.adClicks) + (r.adImpressions ? " · " + pct(r.adClicks / r.adImpressions) : "")],
+      r.adClicks && ["", "Cost per click", money2(r.adSpend / r.adClicks)],
+      r.adPlayers != null && ["", "Players from ads", fmt(r.adPlayers)],
+      r.adPlayers && r.adSpend && ["", "Cost per player", money2(r.adSpend / r.adPlayers)],
+    ], isToday ? "Today's figures are partial" : "Earned counts every player, not only ad players"));
+  });
+  el.innerHTML = svg(w, h, g + hits, "Ad spend and earnings per day");
+  barHover(el, tips);
+}
+
+// Ranked rows with a bar each. total/best default to the rows' own (pass
+// the unfiltered ones when searching); tip(r, total, i) adds a hover readout;
+// pick(r) makes the rows clickable.
+function rankList(el, rows, { gold = false, value = (r) => fmt(r.value), sub, total, best, tip, pick, label = (r) => esc(r.label || r.key), active, empty = "No data in this range" } = {}) {
+  rows = (rows || []).filter((r) => r.value > 0 && !/RESERVED/.test(r.key));
+  if (total == null) total = rows.reduce((n, r) => n + r.value, 0);
+  if (best == null) best = rows.length ? Math.max(...rows.map((r) => r.value)) : 0;
+  el.innerHTML = rows.length
+    ? '<div class="rows">' + rows.map((r, i) =>
+        "<div" + (pick ? ' class="pick' + (active && active === r.key ? " on" : "") + '" data-key="' + esc(r.key) + '"' : "") + (tip ? ' data-tip="' + esc(tip(r, total, i)) + '"' : "") + '><div class="row-top"><span>' + label(r) + '</span><span class="num">' + value(r) + ' <small>' + (sub ? sub(r, total) : pct(r.value / total, 0)) + '</small></span></div><div class="bar' + (gold ? " gold" : "") + '"><i style="width:' + (best ? (r.value / best) * 100 : 0) + '%"></i></div></div>').join("") + "</div>"
+    : '<div class="empty">' + esc(empty) + "</div>";
+  if (pick) for (const row of el.querySelectorAll(".pick")) row.onclick = () => pick(row.dataset.key);
+}
+
+const NICE = {
+  SponsoredAds: "Sponsored ads", ContinueToPlay: "Continue playing", HomeRecommendation: "Home recommendations", Friends: "Friends", Search: "Search", Others: "Other",
+  GamePass: "Game passes", DevProduct: "Developer products", PrivateServer: "Private servers",
+  AgeUnder9: "Under 9", Age9AndOverToUnder13: "9–12", Age13AndOverToUnder16: "13–15", Age16AndOverToUnder18: "16–17",
+  Age18AndOverToUnder21: "18–20", Age21OrOver: "21 and over", AgeUnchecked: "Not verified",
+  Console: "Console", Phone: "Phone", Computer: "Computer", Tablet: "Tablet",
+};
+const COUNTRY = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
+const nice = (dim, k) => (dim === "Country" && COUNTRY ? COUNTRY.of(k) || k : NICE[k] || k.replace(/([a-z])([A-Z])/g, "$1 $2"));
+const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : k);
+const STEP_ORDER = ["Joined", "Deployed", "First hit", "First kill", "First mission", "First unlock", "Ten minutes"];
+
+// ---------------------------------------------------------------- model
+// One row per day for the selected range (plus 14 days for the estimates).
+function buildDays(data, count) {
+  const R = data.rbx, get = (m, d) => (R[m] && R[m][d] != null ? R[m][d] : null);
+  const own = new Map(data.days.map((r) => [r.day, r]));
+  const out = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = dayKey(Date.now() - i * 86400000);
+    const o = own.get(d);
+    const rd = get("DailyActiveUsers", d);
+    out.push({
+      day: d,
+      roblox: rd != null,
+      dau: rd != null ? rd : o ? o.dau : 0,
+      newPlayers: rd != null ? data.rbxNew[d] || 0 : o ? o.newPlayers : 0,
+      // earned (after Roblox's cut): Roblox's realtime item sales, then its daily revenue, then live
+      earned: get("ItemMonetizationRevenue", d) ?? get("DailyRevenue", d) ?? (o ? o.robux * 0.7 : 0),
+      sessions: get("Visits", d) ?? (o ? o.sessions : null),
+      sessionMin: get("AverageSessionLengthMinutes", d) ?? (o && o.closedSessions ? o.playtimeSec / o.closedSessions / 60 : null),
+      peak: get("PeakConcurrentPlayers", d) ?? (o ? o.peakCcu : null),
+      payers: get("PayingUsers", d) ?? (o ? o.payers : null),
+      d1: get("ForwardD1Retention", d),
+      d7: get("ForwardD7Retention", d),
+      impressions: get("UniqueUsersWithImpressions", d),
+      ctr: get("ImpressionCVR", d),
+      adSpend: get("SponsoredAdsSpendUsd", d) || 0,
+      adImpressions: get("SponsoredAdsImpressions", d) || 0,
+      adClicks: get("SponsoredAdsClicks", d) || 0,
+      adPlayers: data.adPlayers ? data.adPlayers[d] ?? null : null,
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- render
+let last = null;
+function render(data) {
+  last = data;
+  $("updated").innerHTML = '<span class="dot"></span>Live · updated ' + new Date(data.now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const span = Math.max(days, 15);
+  const all = buildDays(data, span);
+  // (charts start at the game's first day with data, not weeks of empty bars)
+  let rows = all.slice(-days);
+  const first = rows.findIndex((r) => r.dau > 0 || r.earned > 0);
+  if (first > 0) rows = rows.slice(Math.min(first, Math.max(0, rows.length - 7)));
+  const todayKey = dayKey(data.now);
+  const todayStart = Date.parse(todayKey + "T00:00:00Z");
+  const done = all.filter((r) => r.day !== todayKey); // complete days only
+
+  // ---- money
+  const soFar = data.salesHourly.filter((h) => h[0] >= todayStart).reduce((n, h) => n + h[1], 0);
+  const today = all[all.length - 1];
+  today.earned = Math.max(today.earned, soFar);
+  const earnedToday = today.earned;
+  const last7 = done.slice(-7), prev7 = done.slice(-14, -7);
+  const sum = (a, k) => a.reduce((n, r) => n + (r[k] || 0), 0);
+  const avg7 = last7.length ? sum(last7, "earned") / last7.length : 0;
+  const prevAvg = prev7.length === 7 ? sum(prev7, "earned") / 7 : 0;
+  // today's estimate: earned so far + an average day's share for the hours left
+  const elapsed = Math.min(1, (data.now - todayStart) / 86400000);
+  // forecast: made so far + a usual day's share of the hours left (drawn as the faded top of today's bar)
+  const forecast = earnedToday + avg7 * (1 - elapsed);
+  today.forecast = forecast;
+  today.projected = Math.max(0, forecast - earnedToday);
+  // expected: the average of the (up to) 7 full days before, from the game's first day
+  const live = Math.max(0, all.findIndex((r) => r.dau > 0 || r.earned > 0));
+  all.forEach((r, i) => {
+    const prior = all.slice(Math.max(live, i - 7), i).filter((x) => x.day !== todayKey);
+    r.expected = prior.length >= 3 ? sum(prior, "earned") / prior.length : null;
+  });
+
+  $("m-day").textContent = rbx(earnedToday);
+  $("m-day-usd").innerHTML = "≈ " + usd(earnedToday) + " since " + rollover() + " your time · on track for about " + rbx(forecast);
+  $("m-day-vs").innerHTML = today.expected ? '<b class="' + (earnedToday >= today.expected ? "up" : "") + '">' + Math.round((earnedToday / today.expected) * 100) + "%</b> of a usual day (" + rbx(today.expected) + ") so far" : "";
+  $("m-today").textContent = rbx(avg7);
+  $("m-today-note").textContent = "≈ " + usd(avg7) + " · average of the last 7 full days";
+  // total for the selected range (7 / 30 / 90 days / 1 year), today included
+  const inRange = all.slice(-days), rangeTot = sum(inRange, "earned");
+  const firstSale = all.find((r) => r.earned > 0);
+  const label = { 7: "last 7 days", 30: "last 30 days", 90: "last 90 days", 365: "last year" }[days] || "last " + days + " days";
+  $("m-range-label").firstChild.textContent = "Total earned, " + label;
+  $("m-range").textContent = rbx(rangeTot);
+  $("m-range-note").textContent = "≈ " + usd(rangeTot) + " · today included" + (firstSale && inRange[0] && firstSale.day > inRange[0].day ? " · first sale " + shortDay(firstSale.day) : "") + " · follows the range buttons";
+  $("m-week").textContent = rbx(sum(last7, "earned"));
+  $("m-week-note").innerHTML = (change(avg7, prevAvg) || "Not enough history to compare yet") + " · " + usd(sum(last7, "earned"));
+  $("m-month").textContent = rbx(avg7 * 30);
+  $("m-month-note").textContent = "≈ " + usd(avg7 * 30) + " if every day matches the last 7";
+  const dau7 = sum(last7, "dau");
+  $("m-arpdau").textContent = dau7 ? "R$ " + (sum(last7, "earned") / dau7).toFixed(2) : "–";
+  moneyChart($("c-money"), rows);
+  renderVs(all, todayKey);
+
+  // ---- players
+  const pub = data.public;
+  $("p-online").textContent = fmt(pub ? pub.playing : data.live.players);
+  const votes = pub ? pub.up + pub.down : 0;
+  $("p-online-d").textContent = pub ? fmt(pub.visits) + " visits · " + fmt(pub.favorites) + " favorites · " + (votes ? Math.round((pub.up / votes) * 100) + "% liked" : "no votes yet") : "";
+  $("online-dot").className = "dot" + (pub ? "" : " off");
+  const dauAvg = last7.length ? dau7 / last7.length : 0;
+  const dauPrev = prev7.length === 7 ? sum(prev7, "dau") / 7 : 0;
+  $("p-dau").textContent = fmt(dauAvg);
+  $("p-dau-d").innerHTML = (change(dauAvg, dauPrev) || "7-day average") + (sum(last7, "newPlayers") && dau7 ? " · " + pct(sum(last7, "newPlayers") / dau7, 0) + " new" : "");
+  const d1s = done.filter((r) => r.d1 != null).slice(-7);
+  const d1 = d1s.length ? d1s.reduce((n, r) => n + r.d1 * r.newPlayers, 0) / Math.max(1, d1s.reduce((n, r) => n + r.newPlayers, 0)) : null;
+  $("p-d1").textContent = pct(d1);
+  $("p-d1-d").textContent = d1s.length ? "of new players, last " + d1s.length + " days" : "";
+  const ss = last7.filter((r) => r.sessionMin != null);
+  $("p-sess").textContent = ss.length ? dur(ss.reduce((n, r) => n + r.sessionMin, 0) / ss.length) : "–";
+  $("p-sess-d").textContent = ss.length ? "7-day average" : "";
+
+  // playing now, last 24 h
+  const end = data.now, start = end - 86400000, ticks = [];
+  for (let t = Math.ceil(start / 14400000) * 14400000; t <= end; t += 14400000) ticks.push(t);
+  const liveFrom = data.ccu.findIndex((c) => c[2] > 0);
+  const ownCcu = liveFrom < 0 ? [] : data.ccu.slice(liveFrom).map((c) => [c[0], c[1]]);
+  const liveCcu = data.pubCcu.length ? data.pubCcu : ownCcu;
+  const firstLive = liveCcu.length ? liveCcu[0][0] : Infinity;
+  const hourlyPts = data.rbxHourly.filter((p) => p[0] < firstLive && p[0] >= start);
+  const ccuPts = hourlyPts.concat(liveCcu);
+  const ccuPeak = ccuPts.reduce((m, p) => Math.max(m, p[1]), 0);
+  lineChart($("c-ccu"), ccuPts, {
+    x0: start, x1: end, xTicks: ticks, xFmt: (x) => new Date(x).toLocaleTimeString([], { hour: "numeric" }), label: "Players online, last 24 hours",
+    tipFor: (p, i) => {
+      const hourly = i < hourlyPts.length;
+      const t = new Date(p[0]).toLocaleString([], { weekday: "short", hour: "numeric", minute: hourly ? undefined : "2-digit" });
+      const prev = ccuPts[Math.max(0, i - (hourly ? 1 : 60))];
+      return tt(t, [
+        [css("--gold"), hourly ? "Peak that hour" : "Playing", fmt(p[1])],
+        ["", "24-hour peak", fmt(ccuPeak)],
+        prev && prev !== p && ["", hourly ? "vs hour before" : "vs an hour ago", (p[1] - prev[1] >= 0 ? "+" : "") + fmt(p[1] - prev[1])],
+      ], hourly ? "Roblox's hourly peak" : "Live count, every minute");
+    },
+  });
+
+  // servers
+  const own = data.live.list;
+  if (own.length) {
+    $("servers-hint").textContent = own.length + " running";
+    $("t-servers").innerHTML = '<table><thead><tr><th>Players</th><th class="r">FPS</th><th class="r">Memory</th><th class="r">Up</th></tr></thead><tbody>' +
+      own.map((s) => '<tr><td class="num">' + s.players + '</td><td class="r num">' + (s.fps == null ? "–" : Math.round(s.fps)) + '</td><td class="r num">' + (s.memMb == null ? "–" : fmt(s.memMb) + " MB") + '</td><td class="r num">' + Math.round(s.upSec / 60) + "m</td></tr>").join("") + "</tbody></table>";
+  } else if (data.pubServers.length) {
+    const ps = [...data.pubServers].sort((a, b) => b.playing - a.playing);
+    $("servers-hint").textContent = ps.length + " public " + (ps.length === 1 ? "server" : "servers") + " right now";
+    $("t-servers").innerHTML = '<table><thead><tr><th>Players</th><th class="r">FPS</th><th class="r">Ping</th></tr></thead><tbody>' +
+      ps.map((s) => '<tr><td class="num">' + s.playing + ' <span class="muted">/ ' + s.max + '</span></td><td class="r num">' + Math.round(s.fps) + '</td><td class="r num">' + s.ping + " ms</td></tr>").join("") + "</tbody></table>";
+  } else { $("servers-hint").textContent = ""; $("t-servers").innerHTML = '<div class="empty">No servers running</div>'; }
+
+  // days Roblox hasn't reported yet (and no live count): say so, don't draw a 0
+  let shown = rows.length;
+  while (shown > 0 && !rows[shown - 1].roblox && rows[shown - 1].dau === 0) shown--;
+  const pending = rows.slice(shown).map((r) => shortDay(r.day));
+  playersChart($("c-dau"), rows.slice(0, shown));
+  $("dau-pending").textContent = pending.length ? "Roblox hasn't reported " + pending.join(" and ") + " yet; live counts start once the game is published" : "";
+
+  // funnel (our own once live, Roblox's until then)
+  const fr = data.funnel.length
+    ? data.funnel.map((x) => ({ key: x.name, value: x.count }))
+    : [...data.funnelRbx].sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key));
+  const top = fr.length ? fr[0].value : 0;
+  $("t-funnel").innerHTML = fr.length
+    ? '<div class="rows">' + fr.map((s, i) => {
+        const drop = i ? 1 - s.value / fr[i - 1].value : 0;
+        const tip = tt(s.key, [
+          ["", "Players", fmt(s.value)],
+          ["", "Of everyone who joined", pct(s.value / top)],
+          i && ["", "From the step before", pct(1 - drop)],
+          i && ["", "Lost at this step", fmt(fr[i - 1].value - s.value)],
+        ], "First-time players, last 7 days");
+        return '<div data-tip="' + esc(tip) + '"><div class="row-top"><span>' + esc(s.key) + '</span><span class="num">' + pct(s.value / top, 0) + ' <small>' + fmt(s.value) + "</small></span></div>" +
+          '<div class="bar gold"><i style="width:' + (top ? (s.value / top) * 100 : 0) + '%"></i></div>' +
+          (drop > 0.25 ? '<small class="down">' + pct(drop, 0) + " drop from the step before</small>" : "") + "</div>";
+      }).join("") + "</div>"
+    : '<div class="empty">No funnel steps yet</div>';
+
+  renderRobux(data);
+  renderCombat(data);
+  renderPlayers(data);
+  renderOnboarding(data, all);
+
+  // ---- ads
+  const adToday = Math.max(today.adSpend, data.adSpendHourly.filter((h) => h[0] >= todayStart).reduce((n, h) => n + h[1], 0));
+  today.adSpend = adToday;
+  const adDays = last7.filter((r) => r.adSpend > 0);
+  const spend7 = sum(adDays, "adSpend"), adAvg = adDays.length ? spend7 / adDays.length : 0;
+  const earn7 = sum(adDays, "earned") * DEVEX;
+  $("a-day").textContent = adDays.length ? money2(adAvg) : "–";
+  $("a-day-note").textContent = adDays.length ? "average of the last " + adDays.length + " full days with ads running" : "No ads ran in the last 7 days";
+  $("a-today").textContent = money2(adToday);
+  $("a-today-note").textContent = "since " + rollover() + " your time (UTC day)";
+  const netDay = adDays.length ? earn7 / adDays.length - adAvg : 0;
+  $("a-net").innerHTML = adDays.length ? '<span class="' + (netDay >= 0 ? "up" : "down") + '">' + (netDay >= 0 ? "+" : "−") + money2(Math.abs(netDay)) + "</span> a day" : "–";
+  $("a-net-note").textContent = adDays.length ? "Earning " + money2(earn7 / adDays.length) + " vs spending " + money2(adAvg) + " · $" + (spend7 ? (earn7 / spend7).toFixed(2) : "0") + " back per $1" : "";
+  const pd = adDays.filter((r) => r.adPlayers != null);
+  const pdPlayers = sum(pd, "adPlayers"), pdSpend = sum(pd, "adSpend");
+  $("a-cpp").textContent = pdPlayers ? money2(pdSpend / pdPlayers) : "–";
+  $("a-cpp-note").textContent = pdPlayers ? fmt(pdPlayers / pd.length) + " players a day from ads, last " + pd.length + " days Roblox has reported" : "Waiting on Roblox's player sources";
+  const clicks7 = sum(adDays, "adClicks"), imp7 = sum(adDays, "adImpressions");
+  $("a-cpc").textContent = clicks7 ? money2(spend7 / clicks7) : "–";
+  $("a-cpc-note").textContent = imp7 ? money2((spend7 / imp7) * 1000) + " per 1,000 views" : "";
+  $("a-ctr").textContent = imp7 ? pct(clicks7 / imp7, 2) : "–";
+  $("a-ctr-note").textContent = imp7 ? fmt(clicks7 / adDays.length) + " clicks from " + fmt(imp7 / adDays.length) + " views a day" : "";
+  const adRows = rows.slice(Math.max(0, rows.findIndex((r) => r.adSpend > 0 || r.earned > 0)));
+  adsChart($("c-cr"), adRows.length ? adRows : rows);
+
+  const adList = data.ads || [];
+  const adTot = adList.reduce((n, a) => n + a.spend, 0);
+  const named = adList.some((a) => a.name);
+  $("cr-hint").textContent = adList.length
+    ? adList.length + " ads · " + money2(adTot) + " spent in the selected range" + (named ? "" : ". Ad names appear after the next sync")
+    : "";
+  crList = adList.map((a, i) => Object.assign({}, a, {
+    label: a.name || "Ad " + (i + 1),
+    ctr: a.impressions ? a.clicks / a.impressions : null,
+    cpc: a.clicks ? a.spend / a.clicks : null,
+    cpm: a.impressions ? (a.spend / a.impressions) * 1000 : null,
+  }));
+  crTot = adTot;
+  renderCrTable();
+
+  // ---- discovery
+  const done7 = rows.filter((r) => r.day !== todayKey);
+  const imp = sum(done7, "impressions");
+  const R = data.rbx, mean = (m) => { const v = Object.entries(R[m] || {}).filter(([d]) => d >= rows[0].day).map(([, x]) => x); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const disc = [
+    ["Shown the game", fmt(imp), "unique people"],
+    ["Clicked it", pct(mean("ImpressionCVR")), "of people shown"],
+    ["Played after opening", pct(mean("ClickCVR")), "of page visits"],
+    ["Played after seeing it", pct(mean("EndToEndCVR")), "of people shown"],
+  ];
+  $("disc").innerHTML = disc.map((d) => '<div class="stat"><div class="label">' + d[0] + '</div><div class="value" style="font-size:36px">' + d[1] + '</div><div class="delta">' + d[2] + "</div></div>").join("");
+  for (const dim of ["AcquisitionSource", "Platform", "AgeGroupV2", "Country"]) {
+    const nd = rows.filter((r) => r.roblox).length || rows.length;
+    const list = (data.breakdowns[dim] || []).filter((r) => r.value > 0 && !/RESERVED/.test(r.key));
+    rankList($("b-" + dim), list.slice(0, dim === "Country" ? 8 : 6).map((r) => ({ ...r, label: nice(dim, r.key) })), {
+      value: () => "", sub: (r, total) => pct(r.value / total, 0),
+      tip: (r, total) => tt(r.label, [
+        ["", dim === "AcquisitionSource" ? "Share of players" : "Share of daily players", pct(r.value / total)],
+        ["", dim === "AcquisitionSource" ? "Players a day" : "Daily players", "≈ " + fmt(r.value / nd)],
+        ["", "Rank", "#" + (list.indexOf(list.find((x) => x.key === r.key)) + 1) + " of " + list.length],
+      ], "From Roblox, over the selected range"),
+    });
+  }
+
+  // ---- retention
+  const ownRet = new Map(data.retention.map((r) => [r.day, r]));
+  const age = (d) => Math.floor((todayStart - Date.parse(d + "T00:00:00Z")) / 86400000);
+  const ret = all.filter((r) => r.newPlayers > 0 && r.day !== todayKey).reverse().slice(0, 14).map((r) => {
+    const o = ownRet.get(r.day);
+    return o && o.size ? { day: r.day, size: o.size, d1: o.d1 / o.size, d7: o.d7 / o.size } : { day: r.day, size: r.newPlayers, d1: r.d1, d7: r.d7 };
+  });
+  const cell = (v, need, d) => (age(d) <= need || v == null ? '<td class="r muted">not yet</td>' : '<td class="r num">' + pct(v) + "</td>");
+  $("t-ret").innerHTML = ret.length
+    ? '<table><thead><tr><th>First played</th><th class="r">New players</th><th class="r">Next day</th><th class="r">After a week</th></tr></thead><tbody>' +
+      ret.map((r) => "<tr><td>" + shortDay(r.day) + '</td><td class="r num">' + fmt(r.size) + "</td>" + cell(r.d1, 1, r.day) + cell(r.d7, 7, r.day) + "</tr>").join("") + "</tbody></table>"
+    : '<div class="empty">No new players yet</div>';
+
+  // ---- day by day
+  const drows = [...rows].reverse().filter((r) => r.dau > 0 || r.earned > 0);
+  const n0 = (x) => (x == null ? '<span class="muted">–</span>' : fmt(x));
+  const cols = [
+    ["Players", (r) => n0(r.dau)], ["New", (r) => n0(r.newPlayers)], ["Peak online", (r) => n0(r.peak)],
+    ["Avg session", (r) => (r.sessionMin == null ? '<span class="muted">–</span>' : dur(r.sessionMin))],
+    ["Earned", (r) => (r.earned ? rbx(r.earned) : '<span class="muted">–</span>')], ["≈ USD", (r) => (r.earned ? usd(r.earned) : '<span class="muted">–</span>')],
+    ["Payers", (r) => n0(r.payers)], ["Per player", (r) => (r.dau && r.earned ? "R$ " + (r.earned / r.dau).toFixed(2) : '<span class="muted">–</span>')],
+    ["Next day", (r) => (r.d1 == null ? '<span class="muted">–</span>' : pct(r.d1))], ["Shown", (r) => n0(r.impressions)], ["Clicked", (r) => (r.ctr == null ? '<span class="muted">–</span>' : pct(r.ctr))],
+  ];
+  $("t-daily").innerHTML = drows.length
+    ? "<table><thead><tr><th>Day</th>" + cols.map((c) => '<th class="r">' + c[0] + "</th>").join("") + "</tr></thead><tbody>" +
+      drows.map((r) => "<tr><td>" + shortDay(r.day) + (r.day === todayKey ? ' <span class="muted">today</span>' : "") + "</td>" + cols.map((c) => '<td class="r num">' + c[1](r) + "</td>").join("") + "</tr>").join("") + "</tbody></table>"
+    : '<div class="empty">No data in this range</div>';
+}
+// ---- combat (Server/CombatStats): counters summed per bucket over the range
+const PING_NAME = { lo: "Under 80 ms", mid: "80–140 ms", hi: "Over 140 ms" };
+const INPUT_NAME = { kbm: "Keyboard and mouse", touch: "Touch", gamepad: "Gamepad", unknown: "Not reported" };
+const cAdd = (into, c) => { for (const k in c) into[k] = (into[k] || 0) + c[k]; return into; };
+// counters for every bucket with this prefix, merged by keyOf(rest)
+function cGroup(data, prefix, keyOf) {
+  const m = new Map();
+  for (const b of (data.combat ? data.combat.buckets : [])) {
+    if (!b.key.startsWith(prefix)) continue;
+    const k = keyOf(b.key.slice(prefix.length));
+    m.set(k, cAdd(m.get(k) || {}, b.c));
+  }
+  return m;
+}
+// percentile from a histogram stored as <pre><bin> counters (bin width w)
+function hpct(c, pre, p, w) {
+  let n = 0;
+  for (let i = 0; i <= 60; i++) n += c[pre + i] || 0;
+  if (!n) return null;
+  let acc = 0;
+  for (let i = 0; i <= 60; i++) { acc += c[pre + i] || 0; if (acc >= n * p) return (i + 1) * w; }
+  return null;
+}
+const ms = (x) => (x == null ? '<span class="muted">–</span>' : "≤ " + x + " ms");
+const pc = (a, b) => (b > 0 ? pct(a / b) : '<span class="muted">–</span>');
+const actorTrades = (c) => (c.tWin || 0) + (c.tLoss || 0) + (c.clash || 0) + (c.void || 0) + (c.tout || 0);
+const pairTrades = (c) => (c.win || 0) + (c.clash || 0) + (c.void || 0) + (c.tout || 0);
+const drops = (c) => Object.keys(c).filter((k) => k.slice(0, 4) === "drop").reduce((n, k) => n + c[k], 0);
+// ---- characters, Ryo, quits: counters under "ch:<id>", "ryo", "q:<new>"
+const CHARS = {"NineTailedVessel":["Nine-Tailed Vessel",0],"Exile":["Last Avenger",0],"CopyNinja":["Copy Ninja",0],"CagedBird":["Caged Bird",0],"ToadSage":["Toad Sage",0],"ForestFounder":["Forest Founder",0],"YouthfulFist":["Youthful Fist",0],"SyntheticSage":["Synthetic Sage",0],"MaskedMan":["Masked Man",450],"YellowFlash":["Yellow Flash",500],"GhostOfTheValley":["Ghost of the Valley",300],"RainGod":["God of the Rain",250],"VortexSon":["Vortex Son",300],"BlossomFist":["Blossom Fist",180],"BodyFlicker":["Body Flicker",500],"ShadowStrategist":["Shadow Strategist",300],"RavenProdigy":["Raven Prodigy",600],"ModifiedVessel":["Modified Vessel",300],"MoonProgenitor":["Moon Progenitor",300],"PaleMonarch":["Pale Monarch",200],"HonoredOne":["Honored One",0],"DuneWarden":["Dune Warden",200]}; // id: [name, Ryo price] (Shared/Characters)
+const RYO_NAMES = { Kill: "PvP kills", Missions: "Missions", StarterMissions: "Starter missions", Login: "Daily login", Gift: "Playtime gifts", Bounty: "Bounty board", Bandit: "Bandits", Group: "Group reward", Pack: "Ryo packs (Robux)", Starter: "Starter Pack (Robux)", Character: "Characters", Outfit: "Outfits", Cosmetic: "Cosmetics", Tool: "Tools", Dev: "Dev panel", Other: "Other" };
+let chRows = [], chSort = { k: "sec", dir: -1 };
+const CH_COLS = [
+  ["name", "Character", "", (r) => esc(r.name) + (r.price ? ' <span class="muted">' + fmt(r.price) + " Ryo</span>" : ' <span class="muted">free</span>')],
+  ["sec", "Play time", "r", (r) => (r.sec >= 3600 ? (r.sec / 3600).toFixed(1) + " h" : Math.round(r.sec / 60) + " min")],
+  ["share", "Share", "r", (r) => pct(r.share, 0)],
+  ["picks", "Picks", "r", (r) => fmt(r.picks)],
+  ["kills", "Kills", "r", (r) => fmt(r.kills)],
+  ["deaths", "Deaths", "r", (r) => fmt(r.deaths)],
+  ["kd", "K/D", "r", (r) => (r.kd == null ? "–" : r.kd.toFixed(2))],
+  ["kpm", "Kills / 10 min", "r", (r) => (r.kpm == null ? "–" : r.kpm.toFixed(1))],
+  ["unlocks", "Unlocked", "r", (r) => fmt(r.unlocks)],
+  ["short", "Couldn't afford", "r", (r) => fmt(r.short) + (r.short ? ' <span class="muted">' + fmt(r.shortSum / r.short) + " short</span>" : "")],
+  ["quits", "Left on it", "r", (r) => fmt(r.quits)],
+];
+function renderChTable() {
+  const el = $("t-ch");
+  if (!chRows.length) { el.innerHTML = '<div class="empty">No character data yet. It starts with the next publish</div>'; return; }
+  const { k, dir } = chSort;
+  const list = chRows.slice().sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || b.sec - a.sec;
+  });
+  el.innerHTML = "<table><thead><tr>" + CH_COLS.map(([key, name, cls], i) => '<th class="sort' + (cls ? " " + cls : "") + (key === k ? " on" : "") + '" data-col="' + i + '">' + name + (key === k ? (dir < 0 ? " ↓" : " ↑") : "") + "</th>").join("") + "</tr></thead><tbody>" +
+    list.map((r) => "<tr>" + CH_COLS.map(([, , cls, cell], i) => '<td class="' + (i ? "r num" : "") + '">' + cell(r) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+}
+document.addEventListener("click", (e) => {
+  const th = e.target.closest && e.target.closest("#t-ch th.sort");
+  if (!th) return;
+  const key = CH_COLS[+th.dataset.col][0];
+  if (chSort.k === key) chSort.dir = -chSort.dir;
+  else chSort = { k: key, dir: key === "name" ? 1 : -1 };
+  renderChTable();
+});
+
+// ---------------------------------------------------------------- training yard
+// data.onboarding: per day { tut, q1 (new players' leaves), k (kills), fun (first-join funnel) }
+const YARD_DAY = "2026-11-26"; // released during this UTC day: mixed
+const OB_MIN = 20; // below this many players a share is "not enough data yet"
+const OB_PICKS = { Exile: "Last Avenger", ForestFounder: "Forest Founder", CopyNinja: "Copy Ninja" };
+let obSel = "all";
+function obSum(rows, part) {
+  const o = {};
+  for (const r of rows) for (const [f, x] of Object.entries(r[part] || {})) o[f] = (o[f] || 0) + x;
+  return o;
+}
+const obShare = (n, d) => (d >= OB_MIN ? pct(n / d, 0) : d ? '<span class="muted">too few (' + fmt(d) + ")</span>" : "–");
+function renderOnboarding(data, all) {
+  const days = data.onboarding || [];
+  const after = days.filter((r) => r.day >= YARD_DAY && (r.tut.start || 0) > 0);
+  // day buttons: since release + each day with yard data
+  const opts = [["all", "Since release"]].concat(after.map((r) => [r.day, shortDay(r.day)]));
+  if (!opts.some((o) => o[0] === obSel)) obSel = "all";
+  $("ob-days").innerHTML = opts.map((o) => '<button data-ob="' + o[0] + '" aria-pressed="' + (o[0] === obSel) + '">' + o[1] + "</button>").join("");
+  const pick = obSel === "all" ? after : after.filter((r) => r.day === obSel);
+  const t = obSum(pick, "tut"), k = obSum(pick, "k");
+  const start = t.start || 0;
+  $("ob-note").textContent = !start ? "No one has been through the yard yet"
+    : (obSel === "all" ? "Since the release on Nov 26" : longDay(obSel) + (obSel === YARD_DAY ? ", release day" : "")) + " · " + fmt(start) + " players started the yard" + (start < OB_MIN ? " · not enough data yet, read the shares loosely" : "");
+
+  // 1. funnel (beating the bandit can skip the s3 event, so "beat him" = reached the pick)
+  const reached = (t.done || 0) + (t.left4 || 0) + (t.skip4 || 0);
+  const steps = [
+    ["Started the yard", start],
+    ["Punched the dummy", t.s1 || 0],
+    ["Blocked the bandit", t.s2 || 0],
+    ["Beat the bandit", reached],
+    ["Picked a free fighter", t.done || 0],
+  ];
+  $("ob-funnel").innerHTML = !start ? '<div class="empty">No yard data yet</div>' :
+    steps.map(([label, n], i) => {
+      const prev = i ? steps[i - 1][1] : n, drop = Math.max(0, prev - n);
+      return '<div class="ob-step"><span>' + label + '</span><div class="bar gold"><i style="width:' + ((n / start) * 100).toFixed(1) + '%"></i></div><span class="n">' + fmt(n) +
+        '</span><span class="dr">' + (i === 0 ? obShare(n, start) : obShare(n, start) + (drop ? " · −" + fmt(drop) : "")) + "</span></div>";
+    }).join("") +
+    '<div class="ob-foot"><span>Left the game in the yard <b>' + fmt(t.left || 0) + "</b>" + obBy(t, "left") + "</span><span>Skipped it <b>" + fmt(t.skip || 0) + "</b>" + obBy(t, "skip") + "</span>" +
+    (t.left1Hit != null || t.left1NoHit != null ? "<span>Left on the punch step: <b>" + fmt(t.left1NoHit || 0) + "</b> never landed a punch, <b>" + fmt(t.left1Hit || 0) + "</b> did</span>" : "") +
+    (t.leftSecN ? "<span>Stayed <b>" + Math.round(t.leftSec / t.leftSecN) + " s</b> on average before leaving</span>" : "") + "</div>";
+
+  // 2. time per step and stuck rate
+  const beat = [["Punch the dummy", 1], ["Block the bandit", 2], ["Beat the bandit", 3]];
+  $("ob-time").innerHTML = !start ? '<div class="empty">No yard data yet</div>' :
+    beat.map(([label, n]) => {
+      const c = t["s" + n] || 0, auto = t["auto" + n] || 0, avg = c ? t["s" + n + "Sec"] / c : null;
+      const stuck = c ? auto / c : 0;
+      return '<div class="ob-t"><span>' + label + '</span><span class="n">' + (avg != null ? Math.round(avg) + " s" : "–") + "</span>" +
+        "<small" + (c >= OB_MIN && stuck >= 0.2 ? ' class="down"' : "") + ">" + (c ? fmt(auto) + " of " + fmt(c) + " moved on idle" + (c >= OB_MIN ? " · " + pct(stuck, 0) : "") : "–") + "</small><small></small></div>";
+    }).join("") +
+    '<div class="ob-t"><span>Whole yard</span><span class="n">' + (t.done ? Math.round(t.doneSec / t.done) + " s" : "–") + "</span><small>average to finish, " + fmt(t.done || 0) + " finished</small><small></small></div>";
+
+  // 3. picks
+  const picks = Object.keys(t).filter((f) => /^pick/.test(f)).map((f) => [f.slice(4), t[f]]).sort((a, b) => b[1] - a[1]);
+  const pickTot = picks.reduce((n, p) => n + p[1], 0);
+  $("ob-pick-hint").textContent = pickTot ? fmt(pickTot) + " picks" : "";
+  $("ob-pick").innerHTML = obBars(picks.map(([id, n]) => [OB_PICKS[id] || (CHARS[id] ? CHARS[id][0] : id), n]), pickTot, "No picks yet");
+
+  // 4. ward
+  const ward = [["Attacked someone", t.wardAttacked || 0], ["Ran out", t.wardExpired || 0], ["Left the game", t.wardLeft || 0]];
+  $("ob-ward").innerHTML = obBars(ward, ward.reduce((n, w) => n + w[1], 0), "No ward data yet");
+
+  // 6. kills on first-session players
+  const kills = k.kills || 0, nv = k.newVictim || 0;
+  $("ob-kv").innerHTML = kills >= OB_MIN ? pct(nv / kills, 0) : "–";
+  $("ob-kv-d").textContent = kills ? fmt(nv) + " of " + fmt(kills) + " kills" + (kills < OB_MIN ? " · not enough data yet" : "") : "No kills tracked yet";
+
+  // 5. before / after
+  const byDay = new Map(all.map((r) => [r.day, r]));
+  const groups = [
+    ["Before", days.filter((r) => r.day < YARD_DAY)],
+    ["Nov 26 (mixed)", days.filter((r) => r.day === YARD_DAY)],
+    ["After", days.filter((r) => r.day > YARD_DAY)],
+  ].map(([label, rows]) => {
+    const q = obSum(rows, "q1"), f = obSum(rows, "fun");
+    const d1Rows = rows.map((r) => byDay.get(r.day)).filter((r) => r && r.d1 != null && r.newPlayers > 0);
+    const d1N = d1Rows.reduce((n, r) => n + r.newPlayers, 0);
+    const span = rows.length ? (rows.length === 1 ? shortDay(rows[0].day) : shortDay(rows[0].day) + "–" + shortDay(rows[rows.length - 1].day)) : "";
+    return { label, span, q, f, d1: d1N ? d1Rows.reduce((n, r) => n + r.d1 * r.newPlayers, 0) / d1N : null, d1N };
+  });
+  const metrics = [
+    ["Left in under 1 minute", (g) => [g.q.s0 || 0, g.q.leaves || 0], true],
+    ["Left in under 3 minutes", (g) => [(g.q.s0 || 0) + (g.q.s1 || 0), g.q.leaves || 0], true],
+    ["Left mid-fight", (g) => [g.q.atFight || 0, g.q.leaves || 0], true],
+    ["Reached ten minutes", (g) => [g.f["Ten minutes"] || 0, g.f.Joined || 0], false],
+  ];
+  const cell = (n, d) => (d >= OB_MIN ? pct(n / d, 0) + '<span class="small-n">' + fmt(d) + "</span>" : '<span class="muted">' + (d ? "not enough data yet" : "no data yet") + "</span>");
+  $("ob-ba").innerHTML = "<table><thead><tr><th></th>" + groups.map((g) => '<th class="r">' + g.label + (g.span ? '<span class="small-n">' + g.span + "</span>" : "") + "</th>").join("") + "</tr></thead><tbody>" +
+    metrics.map(([label, fn]) => "<tr><td>" + label + "</td>" + groups.map((g) => { const [n, d] = fn(g); return '<td class="r num">' + cell(n, d) + "</td>"; }).join("") + "</tr>").join("") +
+    "<tr><td>Came back next day (D1)</td>" + groups.map((g) => '<td class="r num">' + (g.d1 != null ? pct(g.d1) : '<span class="muted">not in yet</span>') + "</td>").join("") + "</tr>" +
+    "</tbody></table>";
+}
+// "(punch 5, block 6)" from left1.. / skip1..
+function obBy(t, kind) {
+  const names = ["", "punch", "block", "bandit", "pick"];
+  const parts = [1, 2, 3, 4].filter((n) => t[kind + n]).map((n) => names[n] + " " + fmt(t[kind + n]));
+  return parts.length ? ' <span class="muted">(' + parts.join(", ") + ")</span>" : "";
+}
+function obBars(items, total, empty) {
+  if (!total) return '<div class="empty">' + empty + "</div>";
+  return '<div class="rows">' + items.map(([label, n]) => '<div><div class="row-top"><span>' + esc(label) + '</span><span class="num">' + (total >= OB_MIN ? pct(n / total, 0) : "") + " <small>" + fmt(n) + "</small></span></div>" +
+    '<div class="bar gold"><i style="width:' + ((n / total) * 100).toFixed(1) + '%"></i></div></div>').join("") + "</div>";
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest ? e.target.closest("#ob-days button") : null;
+  if (!b) return;
+  obSel = b.dataset.ob;
+  if (last) render(last);
+});
+
+function renderPlayers(data) {
+  // characters
+  const ch = cGroup(data, "ch:", (k) => k);
+  const totalSec = [...ch.values()].reduce((n, c) => n + (c.sec || 0), 0);
+  chRows = [...ch.entries()].map(([id, c]) => {
+    const info = CHARS[id] || [id, 0];
+    const sec = c.sec || 0, kills = c.kills || 0, deaths = c.deaths || 0;
+    return { id, name: info[0], price: info[1], sec, share: totalSec ? sec / totalSec : 0, picks: c.picks || 0, kills, deaths,
+      kd: deaths ? kills / deaths : kills ? kills : null, kpm: sec >= 300 ? kills / (sec / 600) : null,
+      unlocks: c.unlocks || 0, short: c.short || 0, shortSum: c.shortSum || 0, quits: c.quits || 0 };
+  });
+  const unlocks = chRows.reduce((n, r) => n + r.unlocks, 0), shorts = chRows.reduce((n, r) => n + r.short, 0);
+  $("ch-hint").textContent = chRows.length
+    ? fmt(totalSec / 3600) + " hours played over the selected range · " + fmt(unlocks) + " unlocks · " + fmt(shorts) + " tries turned away for lack of Ryo. Kills and deaths are PvP only. Click a column to sort"
+    : "";
+  renderChTable();
+
+  // Ryo
+  const ryo = cGroup(data, "ryo", () => "all").get("all") || {};
+  const flow = (sign) => Object.keys(ryo).filter((f) => f[0] === sign && !f.endsWith("N") && f !== sign + "Dev")
+    .map((f) => ({ key: f.slice(1), label: RYO_NAMES[f.slice(1)] || f.slice(1), value: ryo[f], n: ryo[f + "N"] || 0 }))
+    .sort((a, b) => b.value - a.value);
+  const earned = flow("e"), spent = flow("s");
+  const eT = earned.reduce((n, r) => n + r.value, 0), sT = spent.reduce((n, r) => n + r.value, 0);
+  const ryoSub = (r, t) => pct(r.value / t, 0) + " · " + fmt(r.n) + " times";
+  rankList($("b-ryo-in"), earned, { gold: true, sub: ryoSub, empty: "No Ryo data yet. It starts with the next publish" });
+  rankList($("b-ryo-out"), spent, { sub: ryoSub, empty: "No Ryo spent yet" });
+  $("ryo-in-hint").textContent = eT ? fmt(eT) + " Ryo earned or bought (dev panel grants left out)" : "";
+  $("ryo-out-hint").textContent = sT ? fmt(sT) + " Ryo spent · " + pct(sT / Math.max(eT, 1), 0) + " of what came in" : "";
+
+  // quits
+  const qs = cGroup(data, "q:", (k) => k);
+  const qAll = {};
+  for (const c of qs.values()) cAdd(qAll, c);
+  const qNew = qs.get("1") || {};
+  const L = qAll.leaves || 0;
+  const WHERE = [["Dead", "Dead, waiting to respawn"], ["Fight", "Mid-fight (last 20 s)"], ["Calm", "Out of combat"], ["Menu", "In the character menu"], ["Hideout", "In the hideout"]];
+  rankList($("b-q-where"), WHERE.map(([k, label]) => ({ key: k, label, value: qAll["at" + k] || 0 })), { empty: "No leaves tracked yet. It starts with the next publish" });
+  $("q-hint").textContent = L
+    ? fmt(L) + " leaves · first-session players: " + pct((qNew.atDead || 0) / Math.max(qNew.leaves || 0, 1), 0) + " left dead, " + pct((qNew.neverFought || 0) / Math.max(qNew.leaves || 0, 1), 0) + " never fought"
+    : "";
+  const SESS = ["Under 1 min", "1 to 3 min", "3 to 10 min", "10 to 30 min", "30 min or more"];
+  rankList($("b-q-sess"), SESS.map((label, i) => ({ key: "s" + i, label, value: qAll["s" + i] || 0 })), { best: Math.max(...SESS.map((_, i) => qAll["s" + i] || 0)), empty: "No data yet" });
+  const RYO = ["Under 50", "50 to 149", "150 to 299", "300 to 499", "500 or more"];
+  rankList($("b-q-ryo"), RYO.map((label, i) => ({ key: "r" + i, label, value: qAll["r" + i] || 0 })), { gold: true, empty: "No data yet" });
+  $("q-ryo-hint").textContent = qAll.ryoN ? "Average " + fmt(qAll.ryoSum / qAll.ryoN) + " Ryo unspent when they left" : "";
+  const OWN = ["None", "1", "2", "3 or more"];
+  rankList($("b-q-owned"), OWN.map((label, i) => ({ key: "o" + i, label, value: qAll["o" + i] || 0 })), { empty: "No data yet" });
+}
+
+function renderCombat(data) {
+  const all = {};
+  for (const c of cGroup(data, "a:", () => "all").values()) cAdd(all, c);
+  const pairs = cGroup(data, "p:", (k) => k);
+  const pairAll = {};
+  for (const c of pairs.values()) cAdd(pairAll, c);
+  const leaves = cGroup(data, "l:", (k) => k);
+  const newLeave = leaves.get("1") || {}, oldLeave = leaves.get("0") || {};
+
+  $("cb-hit").textContent = all.swing ? pct((all.hit || 0) / all.swing) : "–";
+  $("cb-hit-d").textContent = all.swing ? fmt(all.hit || 0) + " hits from " + fmt(all.swing) + " swings · " + fmt(all.whiff || 0) + " whiffs" : "No combat reported yet";
+  $("cb-bp").textContent = all.guard ? pct((all.bp || 0) / all.guard) : "–";
+  $("cb-bp-d").textContent = all.guard ? fmt(all.guard) + " blocks · " + fmt(all.bpw || 0) + " punishes missed · " + fmt(all.gb || 0) + " guard breaks" : "";
+  const pt = pairTrades(pairAll);
+  $("cb-clash").textContent = pt ? pct((pairAll.clash || 0) / pt) : "–";
+  $("cb-clash-d").textContent = pt ? fmt(pt) + " trades · " + fmt(pairAll.void || 0) + " voided · " + fmt(all.counter || 0) + " counter-hits" : "";
+  $("cb-rage").textContent = newLeave.died ? pct((newLeave.rage || 0) / newLeave.died) : "–";
+  $("cb-rage-d").textContent = newLeave.died
+    ? "left within 30 s of a PvP death, of " + fmt(newLeave.died) + " who died · all players " + pc((newLeave.rage || 0) + (oldLeave.rage || 0), (newLeave.died || 0) + (oldLeave.died || 0)).replace(/<[^>]+>/g, "")
+    : "No first-session PvP deaths yet";
+
+  // by ping (actor buckets <ping>|<input>|<new>)
+  const byPing = cGroup(data, "a:", (k) => k.split("|")[0]);
+  const pings = ["lo", "mid", "hi"].filter((k) => byPing.has(k));
+  $("t-cb-ping").innerHTML = pings.length
+    ? '<table><thead><tr><th>Ping</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th><th class="r">Punish whiffs</th><th class="r">Guard breaks</th><th class="r">Trades clash</th><th class="r">Voided</th><th class="r">Dropped / 100 hits</th><th class="r">Confirm solo</th><th class="r">Confirm trade</th></tr></thead><tbody>' +
+      pings.map((k) => {
+        const c = byPing.get(k), tr = actorTrades(c);
+        return "<tr><td>" + PING_NAME[k] + '</td><td class="r num">' + fmt(c.swing || 0) + '</td><td class="r num">' + pc(c.hit || 0, c.swing || 0) +
+          '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + '</td><td class="r num">' + fmt(c.bpw || 0) + '</td><td class="r num">' + fmt(c.gb || 0) +
+          '</td><td class="r num">' + pc(c.clash || 0, tr) + '</td><td class="r num">' + pc(c.void || 0, tr) +
+          '</td><td class="r num">' + (c.hit ? ((drops(c) / c.hit) * 100).toFixed(1) : '<span class="muted">–</span>') +
+          '</td><td class="r num">' + ms(hpct(c, "cs", 0.95, 20)) + '</td><td class="r num">' + ms(hpct(c, "ct", 0.95, 20)) + "</td></tr>";
+      }).join("") + "</tbody></table>"
+    : '<div class="empty">No combat in this range</div>';
+
+  // ping pairs
+  const order = ["lo-lo", "lo-mid", "lo-hi", "mid-mid", "mid-hi", "hi-hi"].filter((k) => pairs.has(k));
+  const pairName = (k) => k.split("-").map((x) => PING_NAME[x] || x).join(" vs ");
+  $("t-cb-pairs").innerHTML = order.length
+    ? '<table><thead><tr><th>Pair</th><th class="r">Trades</th><th class="r">Clean wins</th><th class="r">Clash</th><th class="r">Voided</th><th class="r">Timed out</th><th class="r">Repeat clashes</th></tr></thead><tbody>' +
+      order.map((k) => {
+        const c = pairs.get(k), n = pairTrades(c);
+        return "<tr><td>" + esc(pairName(k)) + '</td><td class="r num">' + fmt(n) + '</td><td class="r num">' + pc(c.win || 0, n) + '</td><td class="r num">' + pc(c.clash || 0, n) +
+          '</td><td class="r num">' + pc(c.void || 0, n) + '</td><td class="r num">' + fmt(c.tout || 0) + '</td><td class="r num">' + fmt(c.chain2 || 0) + "</td></tr>";
+      }).join("") + "</tbody></table>"
+    : '<div class="empty">No player trades in this range</div>';
+
+  // input type x first session
+  const split = cGroup(data, "a:", (k) => { const p = k.split("|"); return (p[1] || "unknown") + "|" + (p[2] || "0"); });
+  const splitKeys = [...split.keys()].sort((a, b) => (split.get(b).swing || 0) - (split.get(a).swing || 0));
+  $("t-cb-split").innerHTML = splitKeys.length
+    ? '<table><thead><tr><th>Players</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th><th class="r">Trades clash</th></tr></thead><tbody>' +
+      splitKeys.map((k) => {
+        const [inp, nw] = k.split("|"), c = split.get(k);
+        return "<tr><td>" + esc(INPUT_NAME[inp] || inp) + (nw === "1" ? ' <span class="muted">first session</span>' : "") + '</td><td class="r num">' + fmt(c.swing || 0) +
+          '</td><td class="r num">' + pc(c.hit || 0, c.swing || 0) + '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + '</td><td class="r num">' + pc(c.clash || 0, actorTrades(c)) + "</td></tr>";
+      }).join("") + "</tbody></table>"
+    : '<div class="empty">No combat in this range</div>';
+
+  // dropped strings by combo hit, rejects by reason
+  const dropRows = Object.keys(all).filter((k) => k.slice(0, 4) === "drop").map((k) => ({ key: k, label: "Hit " + k.slice(4), value: all[k] })).sort((a, b) => a.key.localeCompare(b.key));
+  rankList($("b-cb-drop"), dropRows, { empty: "No dropped strings" });
+  const rejRows = Object.keys(all).filter((k) => k.slice(0, 3) === "rej").map((k) => ({ key: k, label: k.slice(3).replace(/([a-z])([A-Z])/g, "$1 $2"), value: all[k] })).sort((a, b) => b.value - a.value).slice(0, 8);
+  rankList($("b-cb-rej"), rejRows, { empty: "No rejected inputs" });
+
+  // kills (k:<victim ping>|<awakened>)
+  const kAwk = cGroup(data, "k:", (k) => k.split("|")[1] || "0");
+  const base = kAwk.get("0") || {}, awk = kAwk.get("1") || {}, kAll = cAdd(cAdd({}, base), awk);
+  $("cb-kills-hint").textContent = kAll.kills ? fmt(kAll.kills) + " player kills in the selected range" : "";
+  const fightMed = hpct(kAll, "f", 0.5, 2);
+  const facts = [
+    ["Median fight length", "start of the fight to the kill", fightMed == null ? "–" : "≤ " + fightMed + " s"],
+    ["Average fight length", "", kAll.fightN ? (kAll.fightSum / kAll.fightN).toFixed(1) + " s" : "–"],
+    ["Combo damage, 90th percentile", "% of base health, not awakened · goal at most 45%", (() => { const x = hpct(base, "m", 0.9, 5); return x == null ? "–" : "≤ " + x + "%"; })()],
+    ["Combo damage, awakened", "90th percentile · goal at most 55%", (() => { const x = hpct(awk, "m", 0.9, 5); return x == null ? "–" : "≤ " + x + "%"; })()],
+    ["Evasives per fight", "used by the victim", kAll.kills && kAll.evUsed != null ? (kAll.evUsed / kAll.kills).toFixed(2) : "–"],
+    ["First-session victims", "", kAll.kills ? pct((kAll.newVictim || 0) / kAll.kills) : "–"],
+  ];
+  $("cb-kills").innerHTML = kAll.kills
+    ? facts.map((f) => '<div class="fact"><span>' + esc(f[0]) + (f[1] ? "<small>" + esc(f[1]) + "</small>" : "") + '</span><span class="num">' + esc(f[2]) + "</span></div>").join("")
+    : '<div class="empty">No player kills in this range</div>';
+}
+
+// ---- where the Robux comes from (search filters both cards; clicking an
+// item searches for it)
+let q = "";
+const qEl = $("q");
+qEl.addEventListener("input", () => { q = qEl.value.trim(); if (last) renderRobux(last); });
+const hl = (text) => {
+  const t = String(text);
+  if (!q) return esc(t);
+  const i = t.toLowerCase().indexOf(q.toLowerCase());
+  return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+};
+const hits = (...fields) => !q || fields.some((f) => String(f).toLowerCase().includes(q.toLowerCase()));
+// ---- ads table, sortable by any column header
+let crList = [], crTot = 0, crSort = { k: "spend", dir: -1 };
+const CR_COLS = [["label", "Ad", ""], ["spend", "Spent", "r"], ["spend", "Share", "r"], ["impressions", "Views", "r"], ["clicks", "Clicks", "r"], ["ctr", "Click rate", "r"], ["cpc", "Per click", "r"], ["cpm", "Per 1,000 views", "r"], ["first", "Ran", "r"]];
+function renderCrTable() {
+  const el = $("t-cr");
+  if (!crList.length) { el.innerHTML = '<div class="empty">No ads ran in this range</div>'; return; }
+  const { k, dir } = crSort;
+  const list = crList.slice().sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null || x === "") return 1;
+    if (y == null || y === "") return -1;
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir || b.spend - a.spend;
+  });
+  const head = CR_COLS.map(([key, name, cls], i) => {
+    const on = key === k && (i !== 2 || crSort.share) && (i !== 1 || !crSort.share);
+    return '<th class="sort' + (cls ? " " + cls : "") + (on ? " on" : "") + '" data-col="' + i + '">' + name + (on ? (dir < 0 ? " ↓" : " ↑") : "") + "</th>";
+  }).join("");
+  el.innerHTML = "<table><thead><tr>" + head + "</tr></thead><tbody>" +
+    list.map((a) => {
+      const tip = (a.image ? '<img class="tt-img" src="' + esc(a.image) + '" alt="">' : "") + tt(a.label, [
+        a.status && ["", "Status", a.status],
+        a.objective && ["", "Goal", a.objective.toLowerCase().replace("_", " ")],
+        a.budget && ["", "Campaign budget", money2(a.budget) + " a day"],
+        [css("--accent"), "Spent", money2(a.spend) + " · " + pct(a.spend / crTot, 0)],
+        ["", "Views", fmt(a.impressions)],
+        ["", "Clicks", fmt(a.clicks)],
+        a.ctr != null && ["", "Click rate", pct(a.ctr, 2)],
+        a.cpc != null && ["", "Cost per click", money2(a.cpc)],
+        a.first && ["", "Ran", shortDay(a.first) + " to " + shortDay(a.last)],
+      ], "Ad id " + a.id);
+      return '<tr data-tip="' + esc(tip) + '"><td><div class="cr-cell">' + (a.image ? '<img src="' + esc(a.image) + '" alt="" loading="lazy">' : "") + "<span>" + esc(a.label) + (a.name ? "" : ' <span class="muted">' + esc(a.id.slice(0, 6)) + "</span>") + (a.status ? ' <span class="status-pill' + (a.status === "Running" ? " run" : "") + '">' + esc(a.status) + "</span>" : "") + "</span></div>" +
+        '</td><td class="r num">' + money2(a.spend) + '</td><td class="r num">' + pct(a.spend / crTot, 0) + '</td><td class="r num">' + fmt(a.impressions) + '</td><td class="r num">' + fmt(a.clicks) +
+        '</td><td class="r num">' + (a.ctr == null ? "–" : pct(a.ctr, 2)) + '</td><td class="r num">' + (a.cpc == null ? "–" : money2(a.cpc)) + '</td><td class="r num">' + (a.cpm == null ? "–" : money2(a.cpm)) +
+        '</td><td class="r muted">' + (a.first ? shortDay(a.first) + "–" + shortDay(a.last) : "–") + "</td></tr>";
+    }).join("") + "</tbody></table>";
+}
+document.addEventListener("click", (e) => {
+  const th = e.target.closest && e.target.closest("#t-cr th.sort");
+  if (!th) return;
+  const i = +th.dataset.col, key = CR_COLS[i][0], share = i === 2;
+  if (crSort.k === key && !!crSort.share === share) crSort.dir = -crSort.dir;
+  else crSort = { k: key, dir: key === "label" || key === "cpc" || key === "cpm" ? 1 : -1, share };
+  renderCrTable();
+});
+
+function renderRobux(data) {
+  const items = data.items.length
+    ? data.items.map((x) => ({ key: x.key, value: Math.round(x.robux * 0.7), count: x.count, kind: x.kind }))
+    : (data.breakdowns.ProductKey || []).map((x) => ({ key: itemName(x.key), value: x.value }));
+  const all = items.filter((r) => r.value > 0 && !/RESERVED/.test(r.key));
+  const total = all.reduce((n, r) => n + r.value, 0), best = all.length ? Math.max(...all.map((r) => r.value)) : 0;
+  const shown = all.filter((r) => hits(r.key, r.kind || ""));
+  const shownSum = shown.reduce((n, r) => n + r.value, 0);
+  $("items-hint").textContent = q
+    ? shown.length + " of " + all.length + " items · " + rbx(shownSum) + " (" + pct(share(shownSum, total) || 0, 0) + " of earnings)"
+    : "Robux earned in the selected range · click one to see its sales";
+  rankList($("t-items"), shown, {
+    gold: true, total, best, value: (r) => rbx(r.value), label: (r) => hl(r.key),
+    empty: q ? 'No items match "' + q + '"' : "No sales in this range",
+    active: q,
+    pick: (k) => { q = q === k ? "" : k; qEl.value = q; renderRobux(data); },
+    tip: (r, tot) => tt(r.key, [
+      [css("--gold"), "Earned", rbx(r.value) + " · " + usd(r.value)],
+      ["", "Share of earnings", pct(r.value / tot)],
+      ["", "Rank", "#" + (all.indexOf(r) + 1) + " of " + all.length],
+      r.count && ["", "Sales", fmt(r.count)],
+      r.count && ["", "Per sale", rbx(r.value / r.count)],
+      r.kind && ["", "Type", r.kind],
+    ], q === r.key ? "Click again to clear the filter" : "Click to filter recent sales"),
+  });
+
+  const hourLabel = (t) => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric" });
+  const noMatch = '<div class="empty">No sales match "' + esc(q) + '"</div>';
+  if (data.purchases.length) {
+    const ps = data.purchases.filter((p) => hits(p.key, p.kind, p.userId));
+    const sumP = ps.reduce((n, p) => n + p.robux * 0.7, 0);
+    $("sales-hint").textContent = q ? ps.length + " matching sales · " + rbx(sumP) : "Each purchase as it happens";
+    $("t-sales").innerHTML = ps.length ? '<table><thead><tr><th>When</th><th>Item</th><th>Buyer</th><th class="r">Earned</th></tr></thead><tbody>' +
+      ps.map((p) => "<tr><td>" + new Date(p.t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) + "</td><td>" + hl(p.key) + ' <span class="muted">' + esc(p.kind) + '</span></td><td><a class="muted" href="https://www.roblox.com/users/' + p.userId + '/profile" target="_blank" rel="noopener">' + hl(p.userId) + '</a></td><td class="r num">' + rbx(p.robux * 0.7) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
+  } else if (data.salesItems.length) {
+    const ss = data.salesItems.filter((x) => hits(itemName(x.key)));
+    const sumS = ss.reduce((n, x) => n + x.robux, 0);
+    $("sales-hint").textContent = q
+      ? ss.length + " matching hours · " + rbx(sumS) + " in the last 24 hours"
+      : "Grouped by hour (Roblox doesn't share buyers). Single purchases appear once the game is published with tracking";
+    $("t-sales").innerHTML = ss.length ? '<table><thead><tr><th>Hour</th><th>Item</th><th class="r">Earned</th></tr></thead><tbody>' +
+      ss.slice(0, 60).map((x) => "<tr><td>" + hourLabel(x.t) + "</td><td>" + hl(itemName(x.key)) + '</td><td class="r num">' + rbx(x.robux) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
+  } else { $("sales-hint").textContent = ""; $("t-sales").innerHTML = '<div class="empty">No sales in the last 24 hours</div>'; }
+}
+
+let resizeTimer = 0;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => last && render(last), 150); });
+refresh();
+</script>
+</body>
+</html>
