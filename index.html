@@ -209,6 +209,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
       <div class="big" id="m-day">–</div>
       <div class="usd" id="m-day-usd"></div>
       <div class="pace" id="m-day-vs"></div>
+      <div class="pace" id="m-day-yd"></div>
       <div class="facts">
         <div class="fact"><span>Usual day<small id="m-today-note"></small></span><span class="num" id="m-today">–</span></div>
         <div class="fact"><span id="m-range-label">Total<small id="m-range-note"></small></span><span class="num" id="m-range">–</span></div>
@@ -388,6 +389,12 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <h2>Recent sales</h2>
     <p class="hint" id="sales-hint"></p>
     <div class="scroll" id="t-sales" style="max-height:420px;overflow-y:auto"></div>
+  </section>
+
+  <section class="card s12">
+    <h2>Robux earned by age</h2>
+    <p class="hint" id="age-hint"></p>
+    <div class="scroll" id="t-age"></div>
   </section>
 
   <!-- ads -->
@@ -944,6 +951,14 @@ function render(data) {
   $("m-day").textContent = rbx(earnedToday);
   $("m-day-usd").innerHTML = "≈ " + usd(earnedToday) + " since " + rollover() + " your time · on track for about " + rbx(forecast);
   $("m-day-vs").innerHTML = today.expected ? '<b class="' + (earnedToday >= today.expected ? "up" : "") + '">' + Math.round((earnedToday / today.expected) * 100) + "%</b> of a usual day (" + rbx(today.expected) + ") so far" : "";
+  {
+    // yesterday by this time (same clock time, from Roblox's hourly sales)
+    const Y = data.yday;
+    if (Y && Y.earned > 0) {
+      const c = (earnedToday - Y.earned) / Y.earned;
+      $("m-day-yd").innerHTML = "Yesterday by this time " + rbx(Y.earned) + ' · <b class="' + (c >= 0 ? "up" : "down") + '">' + (c >= 0 ? "+" : "−") + Math.abs(Math.round(c * 100)) + "%</b>";
+    } else $("m-day-yd").textContent = "";
+  }
   $("m-today").textContent = rbx(avg7);
   $("m-today-note").textContent = "≈ " + usd(avg7) + " · average of the last 7 full days";
   // total for the selected range (7 / 30 / 90 days / 1 year), today included
@@ -967,6 +982,10 @@ function render(data) {
   $("p-online").textContent = fmt(pub ? pub.playing : data.live.players);
   const votes = pub ? pub.up + pub.down : 0;
   $("p-online-d").textContent = pub ? fmt(pub.visits) + " visits · " + fmt(pub.favorites) + " favorites · " + (votes ? Math.round((pub.up / votes) * 100) + "% liked" : "no votes yet") : "";
+  {
+    const yc = data.yday && data.yday.ccu, nowC = pub ? pub.playing : data.live.players;
+    if (yc != null) $("p-online-d").innerHTML = '<span class="' + (nowC >= yc ? "up" : "down") + '">' + (nowC >= yc ? "+" : "−") + fmt(Math.abs(nowC - yc)) + "</span> vs " + fmt(yc) + " this time yesterday · " + $("p-online-d").textContent;
+  }
   $("online-dot").className = "dot" + (pub ? "" : " off");
   const dauAvg = last7.length ? dau7 / last7.length : 0;
   const dauPrev = prev7.length === 7 ? sum(prev7, "dau") / 7 : 0;
@@ -1049,6 +1068,7 @@ function render(data) {
   renderPlayers(data);
   renderOnboarding(data, all);
   renderDiscovery(data, rows, todayKey);
+  renderAgeMoney(data);
 
   // ---- ads
   const adToday = Math.max(today.adSpend, data.adSpendHourly.filter((h) => h[0] >= todayStart).reduce((n, h) => n + h[1], 0));
@@ -1556,6 +1576,22 @@ function renderRobux(data) {
     $("t-sales").innerHTML = ss.length ? '<table><thead><tr><th>Hour</th><th>Item</th><th class="r">Earned</th></tr></thead><tbody>' +
       ss.slice(0, 60).map((x) => "<tr><td>" + hourLabel(x.t) + "</td><td>" + hl(itemName(x.key)) + '</td><td class="r num">' + rbx(x.robux) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
   } else { $("sales-hint").textContent = ""; $("t-sales").innerHTML = '<div class="empty">No sales in the last 24 hours</div>'; }
+}
+
+// ---- Robux earned by age (Roblox DailyRevenue / PayingUsers / DAU by AgeGroupV2)
+const AGE_ORDER = ["AgeUnder9", "Age9AndOverToUnder13", "Age13AndOverToUnder16", "Age16AndOverToUnder18", "Age18AndOverToUnder21", "Age21OrOver", "AgeUnchecked"];
+function renderAgeMoney(data) {
+  const list = ((data.disc || {}).age || []).filter((r) => !/RESERVED/.test(r.key));
+  const total = list.reduce((n, r) => n + r.robux, 0);
+  const best = list.length ? Math.max(...list.map((r) => r.robux)) : 0;
+  const days = list.length ? Math.max(...list.map((r) => r.days || 0)) : 0;
+  $("age-hint").textContent = list.length
+    ? rbx(total) + " over " + days + " days Roblox has reported (about two days behind). Per player is Robux per daily player; payer rate is paying users per daily player"
+    : "Appears after the next discovery sync";
+  const rowsA = list.slice().sort((a, b) => AGE_ORDER.indexOf(a.key) - AGE_ORDER.indexOf(b.key));
+  $("t-age").innerHTML = rowsA.length ? '<table><thead><tr><th>Age</th><th style="width:34%"></th><th class="r">Robux earned</th><th class="r">Share</th><th class="r">Paying users</th><th class="r">Payer rate</th><th class="r">Per player</th><th class="r">Per payer</th></tr></thead><tbody>' +
+    rowsA.map((r) => "<tr><td>" + esc(nice("AgeGroupV2", r.key)) + '</td><td><div class="bar gold" style="margin:0"><i style="width:' + (best ? (r.robux / best) * 100 : 0) + '%"></i></div></td><td class="r num"><b style="font-weight:500">' + rbx(r.robux) + '</b></td><td class="r num">' + pct(share(r.robux, total), 0) + '</td><td class="r num">' + fmt(r.payers) + '</td><td class="r num">' + (r.dau ? pct(r.payers / r.dau) : "–") + '</td><td class="r num">' + (r.dau ? "R$ " + (r.robux / r.dau).toFixed(2) : "–") + '</td><td class="r num">' + (r.payers ? rbx(r.robux / r.payers) : "–") + "</td></tr>").join("") + "</tbody></table>"
+    : '<div class="empty">No data yet</div>';
 }
 
 // ---- home recommendations and discovery by source (data.disc)
