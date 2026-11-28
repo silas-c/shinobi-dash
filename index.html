@@ -30,7 +30,18 @@ html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 .num{font-family:var(--sans);font-variant-numeric:tabular-nums}
 a{color:inherit}
-header{display:flex;align-items:center;gap:16px;padding:16px 32px;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:16px 32px 0;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2}
+.tabs{flex-basis:100%;width:100%;min-width:0;display:flex;gap:4px;margin:4px -12px -16px;overflow-x:auto;scrollbar-width:none}
+.tabs button{all:unset;cursor:pointer;padding:10px 12px 12px;color:var(--muted);font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
+.tabs button:hover{color:var(--text)}
+.tabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:6px}
+.view{display:contents}.view[hidden]{display:none}
+.view>.section-title:first-child,.view>.section-head:first-child .section-title{margin-top:8px}
+.thumbs{display:grid;gap:12px}
+.thumbs figure{margin:0}
+.thumbs img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--raised)}
+.thumbs figcaption{color:var(--muted);font-size:12px;margin-top:6px}
 header h1{font:400 22px/1 var(--serif);margin:0}
 header h1 b{font-weight:400;color:var(--accent)}
 .status{display:inline-flex;align-items:center;color:var(--text2);font-size:13px;background:var(--panel);border-radius:999px;padding:6px 12px}
@@ -165,7 +176,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 #gate button{margin-top:12px;width:100%;background:var(--text);color:var(--bg);border:0;border-radius:999px;padding:12px;font:500 15px var(--sans);cursor:pointer}
 #gate .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
 @media (max-width:1100px){.vs{grid-template-columns:1fr}.vs>div+div .head{display:none}.s8,.s6,.s4,.s3{grid-column:span 12}.money{grid-template-columns:1fr}.stats4 .s3{grid-column:span 6}}
-@media (max-width:640px){.ob-step{grid-template-columns:1fr 64px 88px}.ob-step .bar{display:none}.vs-bar{display:none}.vs-row{grid-template-columns:56px 1fr 1fr 64px;gap:12px}header{padding:12px 16px;flex-wrap:wrap}main{padding:12px 16px 64px}.money{padding:24px}.money .big{font-size:58px}.stat .value{font-size:36px}.search{width:100%}.stats4 .s3{grid-column:span 12}.seg{width:100%}.seg button{flex:1;text-align:center;padding:7px 8px}.section-title{font-size:28px;margin-top:32px}}
+@media (max-width:640px){.ob-step{grid-template-columns:1fr 64px 88px}.ob-step .bar{display:none}.vs-bar{display:none}.vs-row{grid-template-columns:56px 1fr 1fr 64px;gap:12px}header{padding:12px 16px;flex-wrap:wrap}main{padding:12px 16px 64px}.money{padding:24px}.money .big{font-size:58px}.stat .value{font-size:36px}.search{width:100%}.stats4 .s3{grid-column:span 12}.seg{width:100%}.seg button{flex:1;text-align:center;padding:7px 8px}.section-title{font-size:28px;margin-top:32px}.tabs{margin:0 -4px -12px}}
 </style>
 </head>
 <body>
@@ -184,9 +195,13 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   <div class="seg" id="range" aria-label="Range for charts and tables">
     <button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button>
   </div>
+  <nav class="tabs" id="tabs" aria-label="Dashboard pages">
+    <button data-v="overview" aria-pressed="true">Today</button><button data-v="growth">Discovery</button><button data-v="newplayers">New players</button><button data-v="money">Money</button><button data-v="game">Characters and combat</button><button data-v="days">Day by day</button>
+  </nav>
 </header>
 
 <main>
+  <div class="view" data-view="overview">
   <!-- money -->
   <section class="card s12 money">
     <div>
@@ -247,6 +262,56 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div id="t-funnel"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="growth">
+  <!-- home recommendations + discovery by source (roblox-sync {discovery:true}) -->
+  <h2 class="section-title">Home recommendations</h2>
+  <section class="stats4" style="grid-column:span 12;display:grid;grid-template-columns:repeat(12,1fr);gap:12px">
+    <div class="card stat s3"><div class="label">Shown on Home</div><div class="value" id="h-imp">–</div><div class="delta" id="h-imp-d"></div></div>
+    <div class="card stat s3"><div class="label">Qualified play-through (QPTR)</div><div class="value" id="h-qptr">–</div><div class="delta" id="h-qptr-d"></div></div>
+    <div class="card stat s3"><div class="label">Recommendation play-through</div><div class="value" id="h-rfy">–</div><div class="delta" id="h-rfy-d"></div></div>
+    <div class="card stat s3"><div class="label">Left in the first minute</div><div class="value" id="h-bounce">–</div><div class="delta" id="h-bounce-d"></div></div>
+  </section>
+  <section class="card s8">
+    <h2>Shown on Home, per day</h2>
+    <p class="hint">Unique people Roblox showed the game to in Home recommendations. Hover a day for clicks, plays and QPTR</p>
+    <div id="c-home" class="chart"></div>
+  </section>
+  <section class="card s4">
+    <h2>Your thumbnails</h2>
+    <p class="hint" id="th-hint"></p>
+    <div class="thumbs" id="th-list"></div>
+  </section>
+  <section class="card s12">
+    <h2>By where they saw it</h2>
+    <p class="hint">Unique people over the selected range. QPTR is qualified plays (a play Roblox counts as real engagement) per person shown. Friends and Other join without being shown the game, so they have no QPTR</p>
+    <div class="scroll" id="t-src"></div>
+  </section>
+
+  <!-- growth -->
+  <h2 class="section-title">Every way players find the game</h2>
+  <section class="card s6">
+    <h2>Discovery</h2>
+    <p class="hint">From Roblox, selected range</p>
+    <div class="mini" id="disc"></div>
+    <div style="margin-top:20px"><h2 style="margin-bottom:12px">Where players come from</h2><div id="b-AcquisitionSource"></div></div>
+  </section>
+  <section class="card s6">
+    <h2>Retention by first day</h2>
+    <p class="hint">Share of each day's new players who came back</p>
+    <div class="scroll" id="t-ret"></div>
+  </section>
+
+  <!-- audience -->
+  <h2 class="section-title">Audience</h2>
+  <section class="card s4"><h2 style="margin-bottom:16px">Device</h2><div id="b-Platform"></div></section>
+  <section class="card s4"><h2 style="margin-bottom:16px">Age</h2><div id="b-AgeGroupV2"></div></section>
+  <section class="card s4"><h2 style="margin-bottom:16px">Country</h2><div id="b-Country"></div></section>
+
+  </div>
+
+  <div class="view" data-view="newplayers">
   <!-- training yard (Server/TutorialService) -->
   <div class="section-head">
     <h2 class="section-title">Training yard</h2>
@@ -284,6 +349,31 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div class="scroll" id="ob-ba"></div>
   </section>
 
+  <h2 class="section-title">Why players leave</h2>
+  <section class="card s6">
+    <h2>What they were doing</h2>
+    <p class="hint" id="q-hint"></p>
+    <div id="b-q-where"></div>
+  </section>
+  <section class="card s6">
+    <h2>How long they had played</h2>
+    <p class="hint">This session, when they left</p>
+    <div id="b-q-sess"></div>
+  </section>
+  <section class="card s6">
+    <h2>Ryo they left with</h2>
+    <p class="hint" id="q-ryo-hint"></p>
+    <div id="b-q-ryo"></div>
+  </section>
+  <section class="card s6">
+    <h2>Characters they owned</h2>
+    <p class="hint">Bought with Ryo, at the time they left</p>
+    <div id="b-q-owned"></div>
+  </section>
+
+  </div>
+
+  <div class="view" data-view="money">
   <!-- money detail -->
   <div class="section-head">
     <h2 class="section-title">Where the Robux comes from</h2>
@@ -327,34 +417,6 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div class="scroll" id="t-cr"></div>
   </section>
 
-  <!-- growth -->
-  <h2 class="section-title">How players find and keep playing the game</h2>
-  <section class="card s6">
-    <h2>Discovery</h2>
-    <p class="hint">From Roblox, selected range</p>
-    <div class="mini" id="disc"></div>
-    <div style="margin-top:20px"><h2 style="margin-bottom:12px">Where players come from</h2><div id="b-AcquisitionSource"></div></div>
-  </section>
-  <section class="card s6">
-    <h2>Retention by first day</h2>
-    <p class="hint">Share of each day's new players who came back</p>
-    <div class="scroll" id="t-ret"></div>
-  </section>
-
-  <!-- audience -->
-  <h2 class="section-title">Audience</h2>
-  <section class="card s4"><h2 style="margin-bottom:16px">Device</h2><div id="b-Platform"></div></section>
-  <section class="card s4"><h2 style="margin-bottom:16px">Age</h2><div id="b-AgeGroupV2"></div></section>
-  <section class="card s4"><h2 style="margin-bottom:16px">Country</h2><div id="b-Country"></div></section>
-
-  <!-- characters, Ryo and quits (Server/Analytics) -->
-  <h2 class="section-title">Characters</h2>
-  <section class="card s12">
-    <h2>Who people play</h2>
-    <p class="hint" id="ch-hint"></p>
-    <div class="scroll" id="t-ch"></div>
-  </section>
-
   <h2 class="section-title">Ryo</h2>
   <section class="card s6">
     <h2>Where Ryo comes from</h2>
@@ -367,26 +429,15 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div id="b-ryo-out"></div>
   </section>
 
-  <h2 class="section-title">Why players leave</h2>
-  <section class="card s6">
-    <h2>What they were doing</h2>
-    <p class="hint" id="q-hint"></p>
-    <div id="b-q-where"></div>
-  </section>
-  <section class="card s6">
-    <h2>How long they had played</h2>
-    <p class="hint">This session, when they left</p>
-    <div id="b-q-sess"></div>
-  </section>
-  <section class="card s6">
-    <h2>Ryo they left with</h2>
-    <p class="hint" id="q-ryo-hint"></p>
-    <div id="b-q-ryo"></div>
-  </section>
-  <section class="card s6">
-    <h2>Characters they owned</h2>
-    <p class="hint">Bought with Ryo, at the time they left</p>
-    <div id="b-q-owned"></div>
+  </div>
+
+  <div class="view" data-view="game">
+  <!-- characters, Ryo and quits (Server/Analytics) -->
+  <h2 class="section-title">Characters</h2>
+  <section class="card s12">
+    <h2>Who people play</h2>
+    <p class="hint" id="ch-hint"></p>
+    <div class="scroll" id="t-ch"></div>
   </section>
 
   <!-- combat (Server/CombatStats) -->
@@ -424,12 +475,17 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div class="facts" style="margin-top:0" id="cb-kills"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="days">
   <!-- detail -->
   <h2 class="section-title">Day by day</h2>
   <section class="card s12">
     <p class="hint">Roblox's numbers run about two days behind. Newer days use live counts where the game has them</p>
     <div class="scroll" id="t-daily"></div>
   </section>
+  </div>
+
 </main>
 
 <script type="module">
@@ -559,6 +615,22 @@ for (const b of $("range").querySelectorAll("button")) {
     refresh();
   });
 }
+// pages: one group of sections at a time (remembered per browser)
+let view = "overview";
+try { const v = localStorage.getItem("dashView"); if (v && document.querySelector('.view[data-view="' + v + '"]')) view = v; } catch {}
+function showView(v) {
+  view = v;
+  for (const el of document.querySelectorAll(".view")) el.hidden = el.dataset.view !== v;
+  for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  try { localStorage.setItem("dashView", v); } catch {}
+}
+showView(view);
+for (const b of $("tabs").querySelectorAll("button")) b.addEventListener("click", () => {
+  if (b.dataset.v === view) return;
+  showView(b.dataset.v);
+  scrollTo({ top: 0 });
+  if (last) render(last); // charts size to their now-visible cards
+});
 // Game events can invalidate the overview many times per minute. Fetch the
 // full report on a fixed cadence and pause when the tab is hidden.
 async function refresh() {
@@ -976,6 +1048,7 @@ function render(data) {
   renderCombat(data);
   renderPlayers(data);
   renderOnboarding(data, all);
+  renderDiscovery(data, rows, todayKey);
 
   // ---- ads
   const adToday = Math.max(today.adSpend, data.adSpendHourly.filter((h) => h[0] >= todayStart).reduce((n, h) => n + h[1], 0));
@@ -1483,6 +1556,70 @@ function renderRobux(data) {
     $("t-sales").innerHTML = ss.length ? '<table><thead><tr><th>Hour</th><th>Item</th><th class="r">Earned</th></tr></thead><tbody>' +
       ss.slice(0, 60).map((x) => "<tr><td>" + hourLabel(x.t) + "</td><td>" + hl(itemName(x.key)) + '</td><td class="r num">' + rbx(x.robux) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
   } else { $("sales-hint").textContent = ""; $("t-sales").innerHTML = '<div class="empty">No sales in the last 24 hours</div>'; }
+}
+
+// ---- home recommendations and discovery by source (data.disc)
+function renderDiscovery(data, rows, todayKey) {
+  const D = data.disc || { src: [], home: {}, rfy: {}, thumbs: [] };
+  const span = rows.map((r) => r.day).filter((d) => d !== todayKey);
+  const from = span[0] || todayKey;
+  const home = span.map((day) => Object.assign({ day }, D.home[day] || {}));
+  const withData = home.filter((h) => h.imp != null);
+  const imp = withData.reduce((n, h) => n + (h.imp || 0), 0);
+  const qp = withData.reduce((n, h) => n + (h.qplays || 0), 0);
+  const lastDay = withData[withData.length - 1];
+  $("h-imp").textContent = withData.length ? fmt(imp) : "–";
+  $("h-imp-d").textContent = withData.length ? "≈ " + fmt(imp / withData.length) + " a day" + (lastDay ? " · " + fmt(lastDay.imp) + " on " + shortDay(lastDay.day) : "") : "No Home data yet";
+  $("h-qptr").textContent = imp ? pct(qp / imp, 2) : "–";
+  $("h-qptr-d").textContent = imp ? fmt(qp) + " qualified plays from " + fmt(imp) + " shown" : "";
+  const latest = (m) => { const e = Object.entries(D.rfy[m] || {}).filter(([d, v]) => d >= from && v > 0).sort(); return e.length ? e[e.length - 1] : null; };
+  const avgOf = (m) => { const v = Object.entries(D.rfy[m] || {}).filter(([d, x]) => d >= from && x > 0).map(([, x]) => x); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const rfy = latest("RFYPlayThroughRate"), bounce = latest("RFYDuration0To60");
+  $("h-rfy").textContent = rfy ? pct(rfy[1], 2) : "–";
+  $("h-rfy-d").textContent = rfy ? "Roblox's score for " + shortDay(rfy[0]) + " · range avg " + pct(avgOf("RFYPlayThroughRate"), 2) : "";
+  $("h-bounce").textContent = bounce ? pct(bounce[1], 0) : "–";
+  $("h-bounce-d").textContent = bounce ? "of first plays from Home, " + shortDay(bounce[0]) + " · lower is better" : "";
+
+  homeChart($("c-home"), home);
+
+  const th = D.thumbs || [];
+  $("th-hint").textContent = th.length
+    ? th.length + " on the game page now. Roblox doesn't give per-thumbnail stats to API keys, so these numbers cover all of them together"
+    : "Thumbnails appear after the next discovery sync";
+  $("th-list").innerHTML = th.map((t, i) => '<figure><a href="https://create.roblox.com/dashboard/creations/experiences/10776406739/places/places" target="_blank" rel="noopener"><img loading="lazy" alt="Thumbnail ' + (i + 1) + '" src="' + esc(t.url) + '"></a><figcaption>' + (i === 0 ? "First · " : "#" + (i + 1) + " · ") + esc(t.id) + "</figcaption></figure>").join("");
+
+  const src = (D.src || []).filter((r) => !/RESERVED/.test(r.key));
+  $("t-src").innerHTML = src.length ? '<table><thead><tr><th>Where they saw it</th><th class="r">Shown</th><th class="r">Clicked</th><th class="r">Click rate</th><th class="r">Played</th><th class="r">Qualified plays</th><th class="r">QPTR</th></tr></thead><tbody>' +
+    src.map((r) => { const real = r.imp > 0 && r.clicks > 0 && (r.qplays || 0) <= r.imp; return "<tr><td>" + esc(nice("AcquisitionSource", r.key)) + '</td><td class="r num">' + (r.imp ? fmt(r.imp) : "–") + '</td><td class="r num">' + (r.clicks ? fmt(r.clicks) : "–") + '</td><td class="r num">' + (r.imp && r.clicks ? pct(r.clicks / r.imp) : "–") + '</td><td class="r num">' + (r.plays ? fmt(r.plays) : "–") + '</td><td class="r num">' + (r.qplays ? fmt(r.qplays) : "–") + '</td><td class="r num"><b style="font-weight:500">' + (real && r.qplays ? pct(r.qplays / r.imp, 2) : "–") + "</b></td></tr>"; }).join("") + "</tbody></table>"
+    : '<div class="empty">No discovery data in this range yet</div>';
+}
+
+function homeChart(el, rows) {
+  const w = el.clientWidth || 800, h = w < 600 ? 240 : 400, pl = 56, pr = 8, pt = 8, pb = 24;
+  if (!rows.some((r) => r.imp > 0)) { el._hover = null; el.innerHTML = '<div class="empty">No Home recommendation data in this range</div>'; return; }
+  const { top: yMax, step } = niceAxis(Math.max(...rows.map((r) => r.imp || 0)));
+  const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
+  let g = grid, hits = "";
+  const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
+  const every = Math.ceil(rows.length / 10);
+  const gold = css("--gold"), retC = css("--ret"), tips = [];
+  rows.forEach((r, i) => {
+    const x = pl + slot * i + (slot - bw) / 2, cx = x + bw / 2;
+    const yt = Y(r.imp || 0), yq = Y(r.clicks || 0);
+    g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + yt.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - yt).toFixed(1) + '" rx="2" fill="' + retC + '"/>';
+    g += '<rect data-b="' + i + '" x="' + x.toFixed(1) + '" y="' + yq.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - yq).toFixed(1) + '" rx="2" fill="' + gold + '"/>';
+    if (i % every === 0) g += '<text x="' + cx + '" y="' + (h - 6) + '" text-anchor="middle">' + shortDay(r.day) + "</text>";
+    hits += '<rect data-i="' + i + '" x="' + (pl + slot * i).toFixed(1) + '" y="' + pt + '" width="' + slot.toFixed(1) + '" height="' + (h - pt - pb) + '" fill="transparent"/>';
+    tips.push(r.imp == null ? tt(longDay(r.day), [["", "Not reported yet", ""]], "Roblox's numbers run about two days behind") : tt(longDay(r.day), [
+      [retC, "Shown on Home", fmt(r.imp)],
+      [gold, "Clicked", fmt(r.clicks || 0) + " · " + pct((r.clicks || 0) / r.imp)],
+      ["", "Played", fmt(r.plays || 0)],
+      ["", "Qualified plays", fmt(r.qplays || 0)],
+      ["", "QPTR", pct(r.qptr != null ? r.qptr : (r.qplays || 0) / r.imp, 2)],
+    ], "Unique people, from Roblox"));
+  });
+  el.innerHTML = '<div class="legend"><span><i style="background:' + retC + '"></i>Shown</span><span><i style="background:' + gold + '"></i>Clicked</span></div>' + svg(w, h, g + hits, "Home recommendation impressions per day");
+  barHover(el, tips);
 }
 
 let resizeTimer = 0;
