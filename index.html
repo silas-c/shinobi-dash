@@ -39,6 +39,15 @@ header{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:16px 32px
 .view{display:contents}.view[hidden]{display:none}
 .view>.section-title:first-child,.view>.section-head:first-child .section-title{margin-top:8px}
 .thumbs{display:grid;gap:12px}
+.tx td{vertical-align:middle;padding:12px 10px}
+.tx .when{color:var(--text2);line-height:1.35}
+.tx .who,.tx .what{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;line-height:1.3;min-width:0}
+.tx .who:hover b{text-decoration:underline}
+.tx .who img{width:36px;height:36px;border-radius:50%;background:var(--raised);flex:none}
+.tx .what img{width:44px;height:44px;border-radius:8px;background:var(--raised);flex:none;object-fit:cover}
+.tx b{font-weight:500}
+.tx small{display:block;color:var(--muted);font-size:12px}
+.ico{width:22px;height:22px;border-radius:5px;vertical-align:middle;margin-right:8px;background:var(--raised);object-fit:cover}
 .thumbs figure{margin:0}
 .thumbs img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--raised)}
 .thumbs figcaption{color:var(--muted);font-size:12px;margin-top:6px}
@@ -380,12 +389,12 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <h2 class="section-title">Where the Robux comes from</h2>
     <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search items, buyers" aria-label="Search items and sales" autocomplete="off"></label>
   </div>
-  <section class="card s6">
+  <section class="card s12">
     <h2>By item</h2>
     <p class="hint" id="items-hint">Robux earned in the selected range</p>
     <div id="t-items" style="max-height:420px;overflow-y:auto;padding:6px 8px;margin:-6px -8px"></div>
   </section>
-  <section class="card s6">
+  <section class="card s12">
     <h2>Recent sales</h2>
     <p class="hint" id="sales-hint"></p>
     <div class="scroll" id="t-sales" style="max-height:420px;overflow-y:auto"></div>
@@ -395,6 +404,12 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <h2>Robux earned by age</h2>
     <p class="hint" id="age-hint"></p>
     <div class="scroll" id="t-age"></div>
+  </section>
+
+  <section class="card s12">
+    <h2>Shinobi VIP subscription</h2>
+    <p class="hint" id="vip-hint"></p>
+    <div id="vip-body"></div>
   </section>
 
   <!-- ads -->
@@ -874,7 +889,8 @@ const NICE = {
 };
 const COUNTRY = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
 const nice = (dim, k) => (dim === "Country" && COUNTRY ? COUNTRY.of(k) || k : NICE[k] || k.replace(/([a-z])([A-Z])/g, "$1 $2"));
-const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : k);
+const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : (last && last.catalog && last.catalog[k] ? last.catalog[k].name : k));
+const itemIcon = (k) => { const c = last && last.catalog && last.catalog[k]; return c && c.icon ? '<img class="ico" src="' + esc(c.icon) + '" alt="" loading="lazy">' : ""; };
 const STEP_ORDER = ["Joined", "Deployed", "First hit", "First kill", "First mission", "First unlock", "Ten minutes"];
 
 // ---------------------------------------------------------------- model
@@ -1069,6 +1085,7 @@ function render(data) {
   renderOnboarding(data, all);
   renderDiscovery(data, rows, todayKey);
   renderAgeMoney(data);
+  renderVip(data);
 
   // ---- ads
   const adToday = Math.max(today.adSpend, data.adSpendHourly.filter((h) => h[0] >= todayStart).reduce((n, h) => n + h[1], 0));
@@ -1545,7 +1562,7 @@ function renderRobux(data) {
     ? shown.length + " of " + all.length + " items · " + rbx(shownSum) + " (" + pct(share(shownSum, total) || 0, 0) + " of earnings)"
     : "Robux earned in the selected range · click one to see its sales";
   rankList($("t-items"), shown, {
-    gold: true, total, best, value: (r) => rbx(r.value), label: (r) => hl(r.key),
+    gold: true, total, best, value: (r) => rbx(r.value), label: (r) => itemIcon(r.key) + hl(itemName(r.key)),
     empty: q ? 'No items match "' + q + '"' : "No sales in this range",
     active: q,
     pick: (k) => { q = q === k ? "" : k; qEl.value = q; renderRobux(data); },
@@ -1562,11 +1579,22 @@ function renderRobux(data) {
   const hourLabel = (t) => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric" });
   const noMatch = '<div class="empty">No sales match "' + esc(q) + '"</div>';
   if (data.purchases.length) {
-    const ps = data.purchases.filter((p) => hits(p.key, p.kind, p.userId));
+    const B = data.buyers || {}, C = data.catalog || {};
+    const ps = data.purchases.filter((p) => { const b = B[p.userId] || {}; return hits(p.key, itemName(p.key), p.kind, p.userId, b.name || "", b.display || ""); });
     const sumP = ps.reduce((n, p) => n + p.robux * 0.7, 0);
     $("sales-hint").textContent = q ? ps.length + " matching sales · " + rbx(sumP) : "Each purchase as it happens";
-    $("t-sales").innerHTML = ps.length ? '<table><thead><tr><th>When</th><th>Item</th><th>Buyer</th><th class="r">Earned</th></tr></thead><tbody>' +
-      ps.map((p) => "<tr><td>" + new Date(p.t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) + "</td><td>" + hl(p.key) + ' <span class="muted">' + esc(p.kind) + '</span></td><td><a class="muted" href="https://www.roblox.com/users/' + p.userId + '/profile" target="_blank" rel="noopener">' + hl(p.userId) + '</a></td><td class="r num">' + rbx(p.robux * 0.7) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
+    const day = (t) => new Date(t).toLocaleDateString([], { month: "numeric", day: "numeric", year: "2-digit" });
+    const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("t-sales").innerHTML = ps.length ? '<table class="tx"><thead><tr><th>Date</th><th>Buyer</th><th>Item</th><th class="r">Earned</th></tr></thead><tbody>' +
+      ps.map((p) => {
+        const b = B[p.userId] || {}, c = C[p.key] || {};
+        const who = '<a class="who" href="https://www.roblox.com/users/' + p.userId + '/profile" target="_blank" rel="noopener">' +
+          (b.img ? '<img src="' + esc(b.img) + '" alt="" loading="lazy">' : '<img alt="">') +
+          "<span><b>" + hl(b.display || b.name || p.userId) + "</b>" + (b.name ? "<small>@" + hl(b.name) + "</small>" : "") + "</span></a>";
+        const what = '<span class="what">' + (c.icon ? '<img src="' + esc(c.icon) + '" alt="" loading="lazy">' : '<img alt="">') +
+          "<span><b>" + (p.kind === "Gift" ? "Gifted " : "Bought ") + hl(itemName(p.key)) + "</b><small>" + esc(p.kind === "Product" || p.kind === "Starter" ? "Product" : p.kind) + " · paid " + rbx(p.robux) + "</small></span></span>";
+        return '<tr><td class="when">' + day(p.t) + "<small>" + clock(p.t) + "</small></td><td>" + who + "</td><td>" + what + '</td><td class="r num">' + rbx(p.robux * 0.7) + "</td></tr>";
+      }).join("") + "</tbody></table>" : noMatch;
   } else if (data.salesItems.length) {
     const ss = data.salesItems.filter((x) => hits(itemName(x.key)));
     const sumS = ss.reduce((n, x) => n + x.robux, 0);
@@ -1574,12 +1602,37 @@ function renderRobux(data) {
       ? ss.length + " matching hours · " + rbx(sumS) + " in the last 24 hours"
       : "Grouped by hour (Roblox doesn't share buyers). Single purchases appear once the game is published with tracking";
     $("t-sales").innerHTML = ss.length ? '<table><thead><tr><th>Hour</th><th>Item</th><th class="r">Earned</th></tr></thead><tbody>' +
-      ss.slice(0, 60).map((x) => "<tr><td>" + hourLabel(x.t) + "</td><td>" + hl(itemName(x.key)) + '</td><td class="r num">' + rbx(x.robux) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
+      ss.slice(0, 60).map((x) => "<tr><td>" + hourLabel(x.t) + "</td><td>" + itemIcon(x.key) + hl(itemName(x.key)) + '</td><td class="r num">' + rbx(x.robux) + "</td></tr>").join("") + "</tbody></table>" : noMatch;
   } else { $("sales-hint").textContent = ""; $("t-sales").innerHTML = '<div class="empty">No sales in the last 24 hours</div>'; }
 }
 
 // ---- Robux earned by age (Roblox DailyRevenue / PayingUsers / DAU by AgeGroupV2)
 const AGE_ORDER = ["AgeUnder9", "Age9AndOverToUnder13", "Age13AndOverToUnder16", "Age16AndOverToUnder18", "Age18AndOverToUnder21", "Age21OrOver", "AgeUnchecked"];
+function renderVip(data) {
+  const v = data.vip;
+  if (!v) { $("vip-hint").textContent = ""; $("vip-body").innerHTML = ""; return; }
+  const sum = (ev) => Object.values(v.days || {}).reduce((n, d) => n + (d[ev] || 0), 0);
+  const starts = sum("new") + sum("resub"), cancels = sum("cancel"), lapses = sum("lapse");
+  $("vip-hint").textContent = v.ever
+    ? "As game servers see it: status is checked when a subscriber joins or their subscription changes. $4.99 a month; you get R$ 349 the first month, R$ 499 after"
+    : "No subscribers seen yet. Counts start once the game is published with VIP and a subscriber joins";
+  if (!v.ever) { $("vip-body").innerHTML = ""; return; }
+  const facts = [
+    ["Active now", fmt(v.active)],
+    ["Will renew", fmt(v.renewing) + (v.active ? ' <small class="muted">' + pct(v.renewing / v.active, 0) + "</small>" : "")],
+    ["Renewal off", fmt(v.active - v.renewing)],
+    ["New in range", fmt(starts)],
+    ["Cancelled in range", fmt(cancels)],
+    ["Ended in range", fmt(lapses)],
+    ["Monthly value", rbx(v.renewing * 499) + ' <small class="muted">' + usd(v.renewing * 499) + "</small>"],
+    ["Ever subscribed", fmt(v.ever)],
+  ];
+  const label = { new: "Subscribed", resub: "Came back", cancel: "Turned off renewal", uncancel: "Turned renewal back on", lapse: "Subscription ended" };
+  $("vip-body").innerHTML = '<div class="facts">' + facts.map((f) => '<div class="fact"><span>' + f[0] + '</span><span class="num">' + f[1] + "</span></div>").join("") + "</div>" +
+    (v.recent && v.recent.length ? '<table style="margin-top:16px"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>' +
+      v.recent.map((r) => "<tr><td>" + new Date(r.t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(label[r.ev] || r.ev) + "</td></tr>").join("") + "</tbody></table>" : "");
+}
+
 function renderAgeMoney(data) {
   const list = ((data.disc || {}).age || []).filter((r) => !/RESERVED/.test(r.key));
   const total = list.reduce((n, r) => n + r.robux, 0);
