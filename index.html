@@ -59,6 +59,7 @@ header h1 b{font-weight:400;color:var(--accent)}
 .seg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;background:var(--panel);color:var(--text2);font-size:14px;transition:background-color .15s,color .15s}
 .seg button:hover{color:var(--text);background:var(--raised)}
 .seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.seg button[hidden]{display:none}
 .seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block;margin-right:8px;box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 22%,transparent)}
 .dot.off{background:var(--muted);box-shadow:none}
@@ -171,6 +172,20 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 .bar>i{display:block;height:100%;border-radius:3px;background:var(--ret)}
 .bar.gold>i{background:var(--gold)}
 .empty{color:var(--muted);padding:32px 0;text-align:center}
+#t-servers{height:248px;overflow-y:auto;overscroll-behavior:contain}
+#t-servers th{position:sticky;top:0;background:var(--panel);z-index:1}
+.ccu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ccu-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ccu-nav .seg button{padding:5px 12px;font-size:13px}
+.ccu-nav .step{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:999px;background:var(--raised);color:var(--text2)}
+.ccu-nav .step:hover:not(:disabled){color:var(--text)}.ccu-nav .step:disabled{opacity:.35;cursor:default}
+.ccu-nav .step:focus-visible,.ccu-nav input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.ccu-nav input[type=date]{background:var(--raised);color:var(--text);border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;color-scheme:dark}
+:root[data-theme="light"] .ccu-nav input[type=date]{color-scheme:light}
+.ccu-head .hint{margin-bottom:12px}
+.ccu-nav{margin-left:auto}
+.ccu-nav .seg{width:auto}
+.ccu-avg{font-size:13px;color:var(--text2);margin:4px 0 12px;min-height:18px}
 .legend{display:flex;gap:16px;color:var(--text2);font-size:13px;margin:0 0 16px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .mini{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
@@ -202,7 +217,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   <span class="status" id="updated"><span class="dot off"></span>Connecting</span>
   <span class="spacer"></span>
   <div class="seg" id="range" aria-label="Range for charts and tables">
-    <button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button>
+    <button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="0" aria-pressed="true">All time</button>
   </div>
   <nav class="tabs" id="tabs" aria-label="Dashboard pages">
     <button data-v="overview" aria-pressed="true">Today</button><button data-v="growth">Discovery</button><button data-v="newplayers">New players</button><button data-v="money">Money</button><button data-v="game">Characters and combat</button><button data-v="days">Day by day</button>
@@ -250,8 +265,18 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   </section>
 
   <section class="card s8">
-    <h2>Playing now, last 24 hours</h2>
-    <p class="hint">Hourly peaks from Roblox, then the live count every minute</p>
+    <div class="ccu-head">
+      <div><h2 id="ccu-title">Playing now, last 24 hours</h2>
+      <p class="hint" id="ccu-hint">Hourly peaks from Roblox, then the live count every minute</p></div>
+      <div class="ccu-nav">
+        <div class="seg" id="ccu-span" aria-label="Chart length"><button data-s="1" aria-pressed="true">Day</button><button data-s="7">Week</button></div>
+        <button class="step" id="ccu-prev" aria-label="Earlier">‹</button>
+        <input type="date" id="ccu-date" aria-label="Show players online for a date">
+        <button class="step" id="ccu-next" aria-label="Later">›</button>
+        <div class="seg"><button id="ccu-live" aria-pressed="true">Live</button></div>
+      </div>
+    </div>
+    <p class="ccu-avg" id="ccu-avg"></p>
     <div id="c-ccu" class="chart"></div>
   </section>
   <section class="card s4">
@@ -610,8 +635,8 @@ const signed = (c) => (c >= 0 ? "+" : "") + Math.round(c * 100) + "%";
 
 let key = "";
 try { key = localStorage.getItem("dashKey") || ""; } catch {}
-let days = 30;
-try { days = Number(localStorage.getItem("dashDays")) || 30; } catch {}
+let days = 0; // 0 = all time
+try { const v = localStorage.getItem("dashDays"); if (v != null && [0, 7, 30, 90].includes(Number(v))) days = Number(v); } catch {}
 const REFRESH_MS = 5 * 60_000;
 let refreshTimer;
 let refreshRequest = 0;
@@ -766,18 +791,25 @@ function moneyChart(el, rows) {
 }
 
 // Line over time with a hover cursor; tipFor(point, index) gives the readout.
-function lineChart(el, pts, { x0, x1, xTicks, xFmt, label, tipFor }) {
+function lineChart(el, pts, { x0, x1, xTicks, xFmt, label, tipFor, avg }) {
   const w = el.clientWidth || 800, h = 200, pl = 40, pr = 12, pt = 8, pb = 22;
   if (pts.length < 2) { el._hover = null; el.innerHTML = '<div class="empty">Waiting for data</div>'; return; }
   const { top: yMax, step } = niceAxis(Math.max(...pts.map((p) => p[1])));
   const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
   let g = grid;
   const X = (x) => pl + ((x - x0) / (x1 - x0 || 1)) * (w - pl - pr);
+  const avgLine = () => {
+    if (avg == null) return "";
+    const ay = Y(avg).toFixed(1);
+    return '<line x1="' + pl + '" x2="' + (w - pr) + '" y1="' + ay + '" y2="' + ay + '" stroke="' + css("--text2") + '" stroke-dasharray="5 4" stroke-width="1.5" opacity=".8"/>' +
+      '<text x="' + (w - pr - 4) + '" y="' + (Number(ay) - 6) + '" text-anchor="end" fill="' + css("--text2") + '">avg ' + fmt(avg) + "</text>";
+  };
   for (const x of xTicks) g += '<text x="' + X(x) + '" y="' + (h - 6) + '" text-anchor="middle">' + xFmt(x) + "</text>";
   const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
   const gold = css("--gold");
   g += '<path d="' + d + "L" + X(pts[pts.length - 1][0]) + " " + Y(0) + "L" + X(pts[0][0]) + " " + Y(0) + 'Z" fill="' + gold + '" opacity=".1"/>';
   g += '<path d="' + d + '" fill="none" stroke="' + gold + '" stroke-width="2" stroke-linejoin="round"/>';
+  g += avgLine();
   const lastPt = pts[pts.length - 1];
   g += '<circle cx="' + X(lastPt[0]) + '" cy="' + Y(lastPt[1]) + '" r="3.5" fill="' + gold + '"/>';
   g += '<g class="cur" style="display:none" pointer-events="none"><line y1="' + pt + '" y2="' + (h - pb) + '" stroke="' + css("--text2") + '" stroke-dasharray="3 3"/><circle r="5" fill="' + gold + '" stroke="' + css("--panel") + '" stroke-width="2"/></g>';
@@ -893,6 +925,105 @@ const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : (last &&
 const itemIcon = (k) => { const c = last && last.catalog && last.catalog[k]; return c && c.icon ? '<img class="ico" src="' + esc(c.icon) + '" alt="" loading="lazy">' : ""; };
 const STEP_ORDER = ["Joined", "Deployed", "First hit", "First kill", "First mission", "First unlock", "Ten minutes"];
 
+// ---------------------------------------------------------------- players online
+// Live (last 24 h / 7 days to now) or a past local day / week ending that day.
+let ccuSpan = 1, ccuDay = null; // ccuDay: "YYYY-MM-DD" local, null = live
+const ccuCache = new Map();
+const localDay = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const localMidnight = (day) => { const [y, m, d] = day.split("-").map(Number); return new Date(y, m - 1, d).getTime(); };
+const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return localDay(new Date(y, m - 1, d + n).getTime()); };
+// time-weighted average of a step series over [x0, x1]
+function timeAvg(pts, x0, x1) {
+  let area = 0, dur = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = Math.max(x0, pts[i][0]), b = Math.min(x1, i + 1 < pts.length ? pts[i + 1][0] : x1);
+    if (b > a) { area += pts[i][1] * (b - a); dur += b - a; }
+  }
+  return dur ? area / dur : null;
+}
+async function ccuWindow(from, to, live) {
+  const k = from + ":" + to;
+  if (!live && ccuCache.has(k)) return ccuCache.get(k);
+  const r = await fetch(SUPABASE + "/rest/v1/rpc/ccu_history", {
+    method: "POST", headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ key, from_ms: from, to_ms: to }),
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((body && body.message) || "HTTP " + r.status);
+  if (!live) ccuCache.set(k, body);
+  return body;
+}
+let ccuReq = 0;
+async function renderCcu(data) {
+  const req = ++ccuReq, el = $("c-ccu");
+  const live = ccuDay == null;
+  const end = live ? data.now : localMidnight(addDays(ccuDay, 1));
+  const start = live ? end - ccuSpan * 86400000 : localMidnight(addDays(ccuDay, 1 - ccuSpan));
+  // controls
+  const today = localDay(data.now);
+  const firstH = data.rbxFirstHour || null;
+  const di = $("ccu-date");
+  di.max = today;
+  if (firstH) di.min = localDay(firstH);
+  di.value = live ? today : ccuDay;
+  $("ccu-live").setAttribute("aria-pressed", String(live));
+  $("ccu-next").disabled = live;
+  $("ccu-prev").disabled = !!(di.min && (live ? today : ccuDay) <= di.min);
+  for (const b of $("ccu-span").querySelectorAll("button")) b.setAttribute("aria-pressed", String(Number(b.dataset.s) === ccuSpan));
+  const when = (day) => new Date(localMidnight(day)).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  $("ccu-title").textContent = live ? (ccuSpan === 1 ? "Playing now, last 24 hours" : "Playing now, last 7 days")
+    : ccuSpan === 1 ? "Players online, " + when(ccuDay) : "Players online, week to " + when(ccuDay);
+  $("ccu-hint").textContent = "Roblox's hourly peaks, then our live count" + (ccuSpan === 1 ? " every minute" : " (busiest point every few minutes)") + " · dashed line is the average";
+
+  let hourlyPts, livePts;
+  if (live && ccuSpan === 1) {
+    const liveFrom = data.ccu.findIndex((c) => c[2] > 0);
+    livePts = liveFrom < 0 ? [] : data.ccu.slice(liveFrom).map((c) => [c[0], c[1]]);
+    if (data.pubCcu.length) livePts = data.pubCcu;
+    hourlyPts = data.rbxHourly;
+  } else {
+    if (!el.firstChild || el.dataset.k !== start + ":" + ccuSpan) el.innerHTML = '<div class="empty">Loading…</div>';
+    let h;
+    try { h = await ccuWindow(start, end, live); } catch (err) { if (req === ccuReq) el.innerHTML = '<div class="empty">Couldn\'t load that day</div>'; return; }
+    if (req !== ccuReq) return;
+    livePts = h.ccu; hourlyPts = h.hourly;
+    if (h.firstHour && !data.rbxFirstHour) { data.rbxFirstHour = h.firstHour; di.min = localDay(h.firstHour); }
+  }
+  el.dataset.k = start + ":" + ccuSpan;
+  const firstLive = livePts.length ? livePts[0][0] : Infinity;
+  hourlyPts = hourlyPts.filter((p) => p[0] < firstLive && p[0] >= start && p[0] <= end);
+  const pts = hourlyPts.concat(livePts.filter((p) => p[0] >= start && p[0] <= end));
+  const peak = pts.reduce((m, p) => Math.max(m, p[1]), 0);
+  const avg = pts.length > 1 ? timeAvg(pts, pts[0][0], live ? end : Math.min(end, data.now)) : null;
+  $("ccu-avg").innerHTML = pts.length > 1 ? "Average <b>" + fmt(avg) + "</b> · peak <b>" + fmt(peak) + "</b>" : "";
+  const step = ccuSpan === 1 ? 4 * 3600000 : 86400000, ticks = [];
+  if (ccuSpan === 1) { for (let t = Math.ceil(start / step) * step; t <= end; t += step) ticks.push(t); }
+  else { for (let d = localDay(start); localMidnight(d) <= end; d = addDays(d, 1)) if (localMidnight(d) >= start) ticks.push(localMidnight(d)); }
+  const xFmt = ccuSpan === 1 ? (x) => new Date(x).toLocaleTimeString([], { hour: "numeric" }) : (x) => new Date(x).toLocaleDateString([], { weekday: "short", day: "numeric" });
+  lineChart(el, pts, {
+    x0: start, x1: end, xTicks: ticks, xFmt, avg, label: $("ccu-title").textContent,
+    tipFor: (p, i) => {
+      const hourly = i < hourlyPts.length;
+      const t = new Date(p[0]).toLocaleString([], { weekday: "short", month: ccuSpan === 1 ? undefined : "short", day: ccuSpan === 1 ? undefined : "numeric", hour: "numeric", minute: hourly ? undefined : "2-digit" });
+      return tt(t, [
+        [css("--gold"), hourly ? "Peak that hour" : "Playing", fmt(p[1])],
+        ["", "Average", fmt(avg)],
+        ["", "Peak", fmt(peak)],
+      ], hourly ? "Roblox's hourly peak" : ccuSpan === 1 ? "Live count, every minute" : "Busiest point in a few minutes");
+    },
+  });
+}
+function ccuGo(day) {
+  const today = localDay(Date.now());
+  ccuDay = !day || day >= today ? null : day;
+  if (last) renderCcu(last);
+}
+$("ccu-prev").addEventListener("click", () => ccuGo(addDays(ccuDay || localDay(Date.now()), -ccuSpan)));
+$("ccu-next").addEventListener("click", () => ccuGo(ccuDay && addDays(ccuDay, ccuSpan)));
+$("ccu-live").addEventListener("click", () => ccuGo(null));
+$("ccu-date").addEventListener("change", (e) => ccuGo(e.target.value));
+for (const b of $("ccu-span").querySelectorAll("button")) b.addEventListener("click", () => { ccuSpan = Number(b.dataset.s); if (last) renderCcu(last); });
+
 // ---------------------------------------------------------------- model
 // One row per day for the selected range (plus 14 days for the estimates).
 function buildDays(data, count) {
@@ -932,10 +1063,14 @@ let last = null;
 function render(data) {
   last = data;
   $("updated").innerHTML = '<span class="dot"></span>Live · updated ' + new Date(data.now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const span = Math.max(days, 15);
+  // days 0 = all time: the server answers with the real span since the first day
+  const gameAge = data.firstDay ? Math.round((Date.parse(dayKey(data.now) + "T00:00:00Z") - Date.parse(data.firstDay + "T00:00:00Z")) / 86400000) + 1 : null;
+  const eff = days || data.span || gameAge || 30;
+  for (const b of $("range").querySelectorAll("button")) b.hidden = gameAge != null && Number(b.dataset.d) > 0 && Number(b.dataset.d) >= gameAge;
+  const span = Math.max(eff, 15);
   const all = buildDays(data, span);
   // (charts start at the game's first day with data, not weeks of empty bars)
-  let rows = all.slice(-days);
+  let rows = all.slice(-eff);
   const first = rows.findIndex((r) => r.dau > 0 || r.earned > 0);
   if (first > 0) rows = rows.slice(Math.min(first, Math.max(0, rows.length - 7)));
   const todayKey = dayKey(data.now);
@@ -977,13 +1112,13 @@ function render(data) {
   }
   $("m-today").textContent = rbx(avg7);
   $("m-today-note").textContent = "≈ " + usd(avg7) + " · average of the last 7 full days";
-  // total for the selected range (7 / 30 / 90 days / 1 year), today included
-  const inRange = all.slice(-days), rangeTot = sum(inRange, "earned");
+  // total for the selected range (7 / 30 / 90 days / all time), today included
+  const inRange = all.slice(-eff), rangeTot = sum(inRange, "earned");
   const firstSale = all.find((r) => r.earned > 0);
-  const label = { 7: "last 7 days", 30: "last 30 days", 90: "last 90 days", 365: "last year" }[days] || "last " + days + " days";
+  const label = "last " + eff + " days";
   $("m-range-label").firstChild.textContent = "Total earned, " + label;
   $("m-range").textContent = rbx(rangeTot);
-  $("m-range-note").textContent = "≈ " + usd(rangeTot) + " · today included" + (firstSale && inRange[0] && firstSale.day > inRange[0].day ? " · first sale " + shortDay(firstSale.day) : "") + " · follows the range buttons";
+  $("m-range-note").textContent = "≈ " + usd(rangeTot) + " · today included" + (firstSale && inRange[0] && firstSale.day > inRange[0].day ? " · first sale " + shortDay(firstSale.day) : "") + (days ? "" : " · all time, since " + shortDay(data.firstDay)) + " · follows the range buttons";
   $("m-week").textContent = rbx(sum(last7, "earned"));
   $("m-week-note").innerHTML = (change(avg7, prevAvg) || "Not enough history to compare yet") + " · " + usd(sum(last7, "earned"));
   $("m-month").textContent = rbx(avg7 * 30);
@@ -1015,29 +1150,7 @@ function render(data) {
   $("p-sess").textContent = ss.length ? dur(ss.reduce((n, r) => n + r.sessionMin, 0) / ss.length) : "–";
   $("p-sess-d").textContent = ss.length ? "7-day average" : "";
 
-  // playing now, last 24 h
-  const end = data.now, start = end - 86400000, ticks = [];
-  for (let t = Math.ceil(start / 14400000) * 14400000; t <= end; t += 14400000) ticks.push(t);
-  const liveFrom = data.ccu.findIndex((c) => c[2] > 0);
-  const ownCcu = liveFrom < 0 ? [] : data.ccu.slice(liveFrom).map((c) => [c[0], c[1]]);
-  const liveCcu = data.pubCcu.length ? data.pubCcu : ownCcu;
-  const firstLive = liveCcu.length ? liveCcu[0][0] : Infinity;
-  const hourlyPts = data.rbxHourly.filter((p) => p[0] < firstLive && p[0] >= start);
-  const ccuPts = hourlyPts.concat(liveCcu);
-  const ccuPeak = ccuPts.reduce((m, p) => Math.max(m, p[1]), 0);
-  lineChart($("c-ccu"), ccuPts, {
-    x0: start, x1: end, xTicks: ticks, xFmt: (x) => new Date(x).toLocaleTimeString([], { hour: "numeric" }), label: "Players online, last 24 hours",
-    tipFor: (p, i) => {
-      const hourly = i < hourlyPts.length;
-      const t = new Date(p[0]).toLocaleString([], { weekday: "short", hour: "numeric", minute: hourly ? undefined : "2-digit" });
-      const prev = ccuPts[Math.max(0, i - (hourly ? 1 : 60))];
-      return tt(t, [
-        [css("--gold"), hourly ? "Peak that hour" : "Playing", fmt(p[1])],
-        ["", "24-hour peak", fmt(ccuPeak)],
-        prev && prev !== p && ["", hourly ? "vs hour before" : "vs an hour ago", (p[1] - prev[1] >= 0 ? "+" : "") + fmt(p[1] - prev[1])],
-      ], hourly ? "Roblox's hourly peak" : "Live count, every minute");
-    },
-  });
+  renderCcu(data);
 
   // servers
   const own = data.live.list;
