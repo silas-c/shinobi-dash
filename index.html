@@ -185,6 +185,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 .ccu-head .hint{margin-bottom:12px}
 .ccu-nav{margin-left:auto}
 .ccu-nav .seg{width:auto}
+#c-ccu.lwc{height:240px;position:relative}
 .ccu-avg{font-size:13px;color:var(--text2);margin:4px 0 12px;min-height:18px}
 .legend{display:flex;gap:16px;color:var(--text2);font-size:13px;margin:0 0 16px;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -954,7 +955,7 @@ async function ccuWindow(from, to, live) {
   return body;
 }
 let ccuReq = 0;
-async function renderCcu(data) {
+async function renderCcuSvg(data) {
   const req = ++ccuReq, el = $("c-ccu");
   const live = ccuDay == null;
   const end = live ? data.now : localMidnight(addDays(ccuDay, 1));
@@ -1018,11 +1019,241 @@ function ccuGo(day) {
   ccuDay = !day || day >= today ? null : day;
   if (last) renderCcu(last);
 }
-$("ccu-prev").addEventListener("click", () => ccuGo(addDays(ccuDay || localDay(Date.now()), -ccuSpan)));
-$("ccu-next").addEventListener("click", () => ccuGo(ccuDay && addDays(ccuDay, ccuSpan)));
-$("ccu-live").addEventListener("click", () => ccuGo(null));
-$("ccu-date").addEventListener("change", (e) => ccuGo(e.target.value));
-for (const b of $("ccu-span").querySelectorAll("button")) b.addEventListener("click", () => { ccuSpan = Number(b.dataset.s); if (last) renderCcu(last); });
+
+// ---- players online on TradingView Lightweight Charts (v5.3.0, loaded on demand;
+// the SVG chart above stays as the fallback if the library can't load).
+// Attribution, as the license asks: TradingView Lightweight Charts™
+// Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
+// The chart also shows TradingView's attribution logo, which links there.
+// The library spaces points by index and shows times as UTC, so the data is an
+// even one-minute grid (public.ccu_minutes) with timestamps shifted to local time.
+const LWC_URL = "https://cdn.jsdelivr.net/npm/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.mjs";
+let LWC = null;
+const lwcReady = import(LWC_URL).then((m) => (LWC = m)).catch(() => null);
+const MIN = 60000, DAY = 86400000, CHUNK = 3 * DAY;
+// docs/time-zones.md: a UTC timestamp whose UTC reading is the local time
+const toLocalSec = (ms) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) / 1000; };
+const cc = { chart: null, series: null, avg: null, el: null, from: 0, vals: [], liveFrom: null, first: null, items: [], ms: [], loading: null, tip: false, span: 1, stat: null };
+async function ccuMinutes(from, to) {
+  const r = await fetch(SUPABASE + "/rest/v1/rpc/ccu_minutes", {
+    method: "POST", headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ key, from_ms: from, to_ms: to }),
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((body && body.message) || "HTTP " + r.status);
+  return body;
+}
+// vals (one per minute from cc.from) -> chart items. Gaps up to 5 minutes carry
+// the last count; longer ones stay empty (whitespace). Times that repeat when
+// clocks go back are dropped, since the series must be strictly ascending.
+function ccuBuild() {
+  const items = [], ms = [];
+  let lastT = -Infinity, carry = null, carryAge = 0;
+  for (let i = 0; i < cc.vals.length; i++) {
+    const m = cc.from + i * MIN, t = toLocalSec(m);
+    if (t <= lastT) continue;
+    let v = cc.vals[i];
+    if (v == null && carry != null && ++carryAge <= 5) v = carry;
+    else if (v != null) { carry = v; carryAge = 0; }
+    items.push(v == null ? { time: t } : { time: t, value: Math.round(v) });
+    ms.push(m); lastT = t;
+  }
+  cc.items = items; cc.ms = ms;
+}
+function ccuColors() {
+  const gold = css("--gold"), hex = gold.replace("#", "");
+  const rgb = hex.length === 6 ? [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",") : "255,214,90";
+  return {
+    chart: {
+      layout: { background: { type: LWC.ColorType.Solid, color: "transparent" }, textColor: css("--muted"), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 12 },
+      grid: { vertLines: { visible: false }, horzLines: { color: css("--grid") } },
+      crosshair: { vertLine: { color: css("--text2"), labelBackgroundColor: css("--raised") }, horzLine: { color: css("--text2"), labelBackgroundColor: css("--raised") } },
+    },
+    series: { lineColor: gold, topColor: "rgba(" + rgb + ",.28)", bottomColor: "rgba(" + rgb + ",0)" },
+    avg: { color: css("--text2"), axisLabelColor: css("--raised"), axisLabelTextColor: css("--text") },
+  };
+}
+const fullTime = new Intl.DateTimeFormat([], { timeZone: "UTC", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+// axis labels, read in UTC because the timestamps are already shifted to local time
+const tickHour = new Intl.DateTimeFormat([], { timeZone: "UTC", hour: "numeric" });
+const tickHourMin = new Intl.DateTimeFormat([], { timeZone: "UTC", hour: "numeric", minute: "2-digit" });
+const tickDay = new Intl.DateTimeFormat([], { timeZone: "UTC", weekday: "short", day: "numeric" });
+const tickMonth = new Intl.DateTimeFormat([], { timeZone: "UTC", month: "short" });
+function ccuTick(t, type) {
+  if (typeof t !== "number") return null;
+  const d = new Date(t * 1000);
+  if (type === LWC.TickMarkType.Year) return String(d.getUTCFullYear());
+  if (type === LWC.TickMarkType.Month) return tickMonth.format(d);
+  if (type === LWC.TickMarkType.DayOfMonth) return tickDay.format(d);
+  return (d.getUTCMinutes() ? tickHourMin : tickHour).format(d);
+}
+function ccuCreate() {
+  const el = $("c-ccu");
+  el.innerHTML = ""; el.classList.add("lwc"); el.dataset.k = "";
+  const col = ccuColors();
+  const chart = LWC.createChart(el, {
+    autoSize: true,
+    ...col.chart,
+    rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.02 } },
+    timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: ccuTick, fixLeftEdge: true, fixRightEdge: true, minBarSpacing: 0.04, enableConflation: true },
+    localization: { timeFormatter: (t) => fullTime.format(new Date(t * 1000)), priceFormatter: (p) => fmt(p) },
+    handleScroll: { vertTouchDrag: false },
+  });
+  const series = chart.addSeries(LWC.AreaSeries, {
+    ...col.series, lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
+    priceFormat: { type: "price", precision: 0, minMove: 1 },
+    autoscaleInfoProvider: (base) => { const r = base(); if (r && r.priceRange) r.priceRange.minValue = 0; return r; },
+  });
+  cc.avg = series.createPriceLine({ price: 0, lineStyle: LWC.LineStyle.Dashed, lineWidth: 1, axisLabelVisible: true, title: "avg", lineVisible: false, ...col.avg });
+  cc.chart = chart; cc.series = series; cc.el = el;
+  chart.timeScale().subscribeVisibleLogicalRangeChange(ccuOnRange);
+  chart.subscribeCrosshairMove(ccuOnCrosshair);
+  // the page's shared hover handler keeps our tooltip while it is showing
+  el.classList.add("chart");
+  el._hover = () => cc.tip;
+  el._leave = () => { cc.tip = false; hideTip(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ccuRecolor);
+}
+function ccuRecolor() {
+  if (!cc.chart) return;
+  const col = ccuColors();
+  cc.chart.applyOptions(col.chart); cc.series.applyOptions(col.series); cc.avg.applyOptions(col.avg);
+}
+// average and peak of the bars on screen (cached per visible range)
+function ccuStats(range = cc.chart.timeScale().getVisibleLogicalRange()) {
+  if (!range) return { avg: null, peak: 0, a: 0, b: -1 };
+  const a = Math.max(0, Math.ceil(range.from)), b = Math.min(cc.items.length - 1, Math.floor(range.to));
+  const k = a + ":" + b + ":" + cc.items.length;
+  if (cc.stat && cc.stat.k === k) return cc.stat;
+  let sum = 0, n = 0, peak = 0;
+  for (let i = a; i <= b; i++) { const v = cc.items[i].value; if (v != null) { sum += v; n++; if (v > peak) peak = v; } }
+  return (cc.stat = { avg: n ? sum / n : null, peak, a, b, k });
+}
+// the average line, the hint line and the date box follow the view
+let ccuRaf = 0;
+function ccuOnRange(range) {
+  if (!range) return;
+  cancelAnimationFrame(ccuRaf);
+  ccuRaf = requestAnimationFrame(() => {
+    const { avg, peak, a, b } = ccuStats(range);
+    cc.avg.applyOptions(avg == null ? { lineVisible: false, axisLabelVisible: false } : { price: avg, lineVisible: true, axisLabelVisible: true });
+    const live = b >= cc.items.length - 2;
+    if (b >= a && cc.ms[a] != null) {
+      const f = new Date(cc.ms[a]), t = new Date(cc.ms[b]);
+      const d = (x) => x.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }), h = (x) => x.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      $("ccu-avg").innerHTML = esc(d(f) + " " + h(f) + " – " + (localDay(f) === localDay(t) ? "" : d(t) + " ") + (live ? "now" : h(t))) +
+        (avg == null ? "" : " · average <b>" + fmt(avg) + "</b> · peak <b>" + fmt(peak) + "</b>");
+      $("ccu-date").value = localDay(cc.ms[b] - 1); // a view ending at midnight belongs to the day before
+    }
+    $("ccu-live").setAttribute("aria-pressed", String(live));
+    $("ccu-next").disabled = live;
+    const ms = (b - a) * MIN;
+    for (const btn of $("ccu-span").querySelectorAll("button")) btn.setAttribute("aria-pressed", String(Math.abs(ms - Number(btn.dataset.s) * DAY) < 2 * 3600000));
+    $("ccu-prev").disabled = cc.from <= cc.first && a <= 0;
+    if (range.from < 400) ccuOlder();
+  });
+}
+function ccuOnCrosshair(p) {
+  const i = p.logical, it = i != null ? cc.items[Math.round(i)] : null;
+  if (!p.point || !p.sourceEvent || !it || it.value == null) { if (cc.tip) { cc.tip = false; hideTip(); } return; }
+  const m = cc.ms[Math.round(i)], hourly = cc.liveFrom != null && m < cc.liveFrom;
+  cc.tip = true;
+  const st = ccuStats();
+  showTip(tt(new Date(m).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: hourly ? undefined : "2-digit" }), [
+    [css("--gold"), hourly ? "Peak that hour" : "Playing", fmt(it.value)],
+    st.avg != null && ["", "Average on screen", fmt(st.avg)],
+    ["", "Peak on screen", fmt(st.peak)],
+  ], hourly ? "Roblox's hourly peak (our minute counts start Nov 25)" : "Live count, every minute"), p.sourceEvent);
+}
+// older minutes, prepended (docs: rebuild + setData, then restore the view)
+function ccuOlder() {
+  if (cc.loading || cc.first == null || cc.from <= cc.first) return cc.loading || Promise.resolve();
+  const to = cc.from - MIN, from = Math.max(cc.first, cc.from - CHUNK);
+  cc.loading = ccuMinutes(from, to).then((h) => {
+    const view = cc.chart.timeScale().getVisibleLogicalRange(), before = cc.items.length;
+    cc.vals = h.v.concat(cc.vals); cc.from = h.from;
+    ccuBuild();
+    cc.series.setData(cc.items);
+    const added = cc.items.length - before;
+    if (view) cc.chart.timeScale().setVisibleLogicalRange({ from: view.from + added, to: view.to + added });
+  }).catch(() => {}).finally(() => { cc.loading = null; });
+  return cc.loading;
+}
+// load back to `ms` if needed (a few chunks at a time), then show [fromMs, toMs]
+async function ccuShow(fromMs, toMs) {
+  for (let k = 0; k < 12 && cc.from > Math.max(fromMs, cc.first) && cc.from > cc.first; k++) {
+    if (cc.loading) await cc.loading; else await ccuOlder();
+  }
+  const lastMs = cc.ms[cc.ms.length - 1];
+  toMs = Math.min(toMs, lastMs); fromMs = Math.max(fromMs, cc.from);
+  if (toMs <= fromMs) return;
+  cc.chart.timeScale().setVisibleRange({ from: toLocalSec(fromMs), to: toLocalSec(toMs) });
+}
+let ccuLoadingNew = false;
+async function renderCcu(data) {
+  await lwcReady;
+  if (!LWC) return renderCcuSvg(data);
+  try {
+    if (!cc.chart) {
+      ccuCreate();
+      $("ccu-title").textContent = "Players online";
+      $("ccu-hint").textContent = "Drag to go back in time, scroll or pinch to zoom · the dashed line is the average of what's on screen";
+      const h = await ccuMinutes(data.now - CHUNK, data.now);
+      cc.from = h.from; cc.vals = h.v; cc.liveFrom = h.liveFrom; cc.first = h.first;
+      $("ccu-date").min = localDay(cc.first); $("ccu-date").max = localDay(data.now);
+      ccuBuild();
+      cc.series.setData(cc.items);
+      await ccuShow(data.now - DAY, data.now);
+      return;
+    }
+    ccuRecolor();
+    $("ccu-date").max = localDay(data.now);
+    // new minutes since the last load: update() appends (and replaces the last one)
+    if (ccuLoadingNew) return;
+    ccuLoadingNew = true;
+    const lastMs = cc.from + (cc.vals.length - 1) * MIN;
+    const h = await ccuMinutes(lastMs, data.now);
+    cc.vals.length = (h.from - cc.from) / MIN; cc.vals.push(...h.v);
+    const before = cc.items.length;
+    ccuBuild();
+    for (let i = Math.max(0, before - 1); i < cc.items.length; i++) cc.series.update(cc.items[i]);
+  } catch (err) {
+    if (!cc.chart || !cc.items.length) $("c-ccu").innerHTML = '<div class="empty">Couldn\'t load players online</div>';
+  } finally { ccuLoadingNew = false; }
+}
+function ccuVisibleMs() {
+  const r = cc.chart.timeScale().getVisibleLogicalRange();
+  if (!r) return null;
+  const a = Math.max(0, Math.ceil(r.from)), b = Math.min(cc.ms.length - 1, Math.floor(r.to));
+  return [cc.ms[a], cc.ms[b]];
+}
+$("ccu-prev").addEventListener("click", () => {
+  if (!cc.chart) return ccuGo(addDays(ccuDay || localDay(Date.now()), -ccuSpan));
+  const v = ccuVisibleMs(); if (!v) return;
+  const w = v[1] - v[0]; ccuShow(v[0] - w, v[0]);
+});
+$("ccu-next").addEventListener("click", () => {
+  if (!cc.chart) return ccuGo(ccuDay && addDays(ccuDay, ccuSpan));
+  const v = ccuVisibleMs(); if (!v) return;
+  const w = v[1] - v[0]; ccuShow(v[1], v[1] + w);
+});
+$("ccu-live").addEventListener("click", () => {
+  if (!cc.chart) return ccuGo(null);
+  const v = ccuVisibleMs(), w = v ? v[1] - v[0] : DAY, end = cc.ms[cc.ms.length - 1];
+  ccuShow(end - w, end);
+});
+$("ccu-date").addEventListener("change", (e) => {
+  if (!cc.chart) return ccuGo(e.target.value);
+  if (!e.target.value) return;
+  const span = cc.span || 1, end = localMidnight(addDays(e.target.value, 1));
+  ccuShow(end - span * DAY, end);
+});
+for (const b of $("ccu-span").querySelectorAll("button")) b.addEventListener("click", () => {
+  ccuSpan = cc.span = Number(b.dataset.s);
+  if (!cc.chart) { if (last) renderCcu(last); return; }
+  const v = ccuVisibleMs(), end = v ? v[1] : cc.ms[cc.ms.length - 1];
+  ccuShow(end - cc.span * DAY, end);
+});
 
 // ---------------------------------------------------------------- model
 // One row per day for the selected range (plus 14 days for the estimates).
