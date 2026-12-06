@@ -1260,6 +1260,10 @@ for (const b of $("ccu-span").querySelectorAll("button")) b.addEventListener("cl
 function buildDays(data, count) {
   const R = data.rbx, get = (m, d) => (R[m] && R[m][d] != null ? R[m][d] : null);
   const own = new Map(data.days.map((r) => [r.day, r]));
+  // Roblox's hourly sales per UTC day: its daily total lags for hours after the
+  // day ends (Dec 5 read 45k daily vs 68.6k hourly), so take the larger
+  const hourSum = new Map(Object.entries(data.salesDays || {}));
+  for (const [t, v] of data.salesHourly || []) { const k = dayKey(t); if (!data.salesDays) hourSum.set(k, (hourSum.get(k) || 0) + v); }
   const out = [];
   for (let i = count - 1; i >= 0; i--) {
     const d = dayKey(Date.now() - i * 86400000);
@@ -1271,7 +1275,7 @@ function buildDays(data, count) {
       dau: rd != null ? rd : o ? o.dau : 0,
       newPlayers: rd != null ? data.rbxNew[d] || 0 : o ? o.newPlayers : 0,
       // earned (after Roblox's cut): Roblox's realtime item sales, then its daily revenue, then live
-      earned: get("ItemMonetizationRevenue", d) ?? get("DailyRevenue", d) ?? (o ? o.robux * 0.7 : 0),
+      earned: Math.max(get("ItemMonetizationRevenue", d) ?? get("DailyRevenue", d) ?? (o ? o.robux * 0.7 : 0), hourSum.get(d) || 0),
       sessions: get("Visits", d) ?? (o ? o.sessions : null),
       sessionMin: get("AverageSessionLengthMinutes", d) ?? (o && o.closedSessions ? o.playtimeSec / o.closedSessions / 60 : null),
       peak: get("PeakConcurrentPlayers", d) ?? (o ? o.peakCcu : null),
