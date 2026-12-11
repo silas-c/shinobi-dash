@@ -15,6 +15,7 @@
   --text:#faf6ec;--text2:#b4b1c2;--muted:#76738a;
   --gold:#ffd65a;--gold-soft:rgba(255,214,90,.28);--ret:#6e6a8c;
   --accent:#ff9678;--good:#8fe6a0;--bad:#ff9678;--grid:rgba(250,246,236,.06);
+  --dev:#8fb4ff;--dev-soft:rgba(143,180,255,.16);
   --r:16px;
   --serif:"Permanent Marker","Marker Felt",cursive;--sans:"Inter",system-ui,sans-serif;
 }
@@ -23,6 +24,7 @@
     --bg:#f4efe2;--panel:#fbf8f0;--raised:#ebe4d3;--line:rgba(8,8,14,.09);
     --text:#08080e;--text2:#4d4a5c;--muted:#878293;--gold:#a8780a;--gold-soft:rgba(168,120,10,.24);--ret:#8e89a8;
     --accent:#c4442c;--good:#2f8a45;--bad:#c4442c;--grid:rgba(8,8,14,.07);
+    --dev:#2f5fbf;--dev-soft:rgba(47,95,191,.12);
   }
 }
 *{box-sizing:border-box}
@@ -143,6 +145,27 @@ mark{background:var(--gold-soft);color:inherit;border-radius:3px;padding:0 1px}
 .vs-bar i.soft{background:var(--gold-soft)}
 .vs-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text2)}
 .facts{margin-top:32px;display:grid;gap:0}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;padding:32px}
+.split h2{grid-column:1/-1;font:400 30px/1.1 var(--serif);margin:0}
+.split .sub{grid-column:1/-1;color:var(--text2);font-size:14px;margin-top:-8px}
+.split-side .label{color:var(--text2);font-size:15px;display:flex;align-items:center;gap:8px}
+.split-side .label i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.split-side .big{font:400 56px/1.1 var(--serif);margin:8px 0 4px;white-space:nowrap}
+.split-side.me .big{color:var(--gold)}.split-side.dev .big{color:var(--dev)}
+.split-side .usd{color:var(--text2);font-size:14px}
+.split-bar{grid-column:1/-1;display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--raised)}
+.split-bar i{display:flex;align-items:center;font:600 12px/1 var(--sans);font-style:normal;padding:0 10px;color:#08080e}
+.split-bar .me{background:var(--gold)}.split-bar .dev{background:var(--dev);justify-content:flex-end}
+.split-owe{grid-column:1/-1;background:var(--dev-soft);border-radius:12px;padding:14px 18px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.split-owe b{font:400 26px/1 var(--serif);color:var(--dev);font-weight:400}
+.split-owe span{color:var(--text2);font-size:14px}
+.steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.step{position:relative;padding-left:20px;font-size:13px;color:var(--muted)}
+.step::before{content:"";position:absolute;left:0;top:5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--muted)}
+.step.done{color:var(--text2)}.step.done::before{background:var(--good);border-color:var(--good)}
+.step.now::before{border-color:var(--dev);background:var(--dev-soft)}
+.step b{display:block;color:var(--text);font-weight:500;font-size:14px}
+@media (max-width:760px){.split{grid-template-columns:1fr;padding:24px}.split-side .big{font-size:44px}.steps{grid-template-columns:1fr 1fr}}
 .fact{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:12px 0}
 .fact>span:first-child{color:var(--text)}
 .fact .num{text-align:right;font-size:16px;font-weight:500;white-space:nowrap}
@@ -241,8 +264,6 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
         <div class="fact"><span>Last 7 days<small id="m-week-note"></small></span><span class="num" id="m-week">–</span></div>
         <div class="fact"><span>Next 30 days, at this pace<small id="m-month-note"></small></span><span class="num" id="m-month">–</span></div>
         <div class="fact"><span>Per player<small>Robux per daily player, last 7 days</small></span><span class="num" id="m-arpdau">–</span></div>
-        <div class="fact"><span id="m-split-label">Dev's share<small id="m-split-note"></small></span><span class="num" id="m-split">–</span></div>
-        <div class="fact"><span>Yours, last 7 days<small id="m-mine-note"></small></span><span class="num" id="m-mine">–</span></div>
       </div>
     </div>
     <div>
@@ -250,6 +271,17 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
       <div id="c-money" class="chart"></div>
       <p class="hint" style="margin:12px 0 0">Robux you keep, after Roblox's 30% cut. Dollars use DevEx's standard rate, $38 per 10,000 Robux earned after Sept 5, 2025. The $54 U.S. 18+ rate needs R15-only characters, and this game is R6, so it doesn't apply. Cash-outs start at 30,000 Robux</p>
     </div>
+  </section>
+
+  <!-- revenue split -->
+  <section class="card s12 split" id="split">
+    <h2>Revenue split</h2>
+    <div class="sub" id="sp-sub"></div>
+    <div class="split-side me"><div class="label"><i style="background:var(--gold)"></i>You · <span id="sp-me-pct"></span></div><div class="big" id="sp-me">–</div><div class="usd" id="sp-me-usd"></div></div>
+    <div class="split-side dev"><div class="label"><i style="background:var(--dev)"></i>Developer · <span id="sp-dev-pct"></span></div><div class="big" id="sp-dev">–</div><div class="usd" id="sp-dev-usd"></div></div>
+    <div class="split-bar" id="sp-bar"></div>
+    <div class="split-owe" id="sp-owe"></div>
+    <div class="steps" id="sp-steps"></div>
   </section>
 
   <!-- players -->
@@ -1368,20 +1400,32 @@ function render(data) {
   const dau7 = sum(last7, "dau");
   $("m-arpdau").textContent = dau7 ? "R$ " + (sum(last7, "earned") / dau7).toFixed(2) : "–";
   // ---- revenue split
-  // first day: only the hours after he started
   const firstPart = data.splitStart ?? (data.salesHourly || []).reduce((n, [t, v]) => n + (dayKey(t) === SPLIT.from && +new Date(t) >= SPLIT.startMs ? v : 0), 0);
   const splitEarned = (r) => (r.day === SPLIT.from ? Math.min(r.earned, firstPart) : r.day > SPLIT.from ? r.earned : 0);
   const splitDays = all.filter((r) => r.day >= SPLIT.from);
-  const splitTot = splitDays.reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
+  const splitGross = splitDays.reduce((n, r) => n + splitEarned(r), 0);
+  const devTot = splitGross * SPLIT.pct, meTot = splitGross - devTot;
   const owed = splitDays.filter((r) => !SPLIT.paidFrom || r.day < SPLIT.paidFrom).reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
-  $("m-split-label").firstChild.textContent = "Dev's share, " + Math.round(SPLIT.pct * 100) + "%";
-  $("m-split").textContent = rbx(splitTot);
-  $("m-split-note").textContent = splitDays.length
-    ? "≈ " + usd(splitTot) + " since 12 AM PST " + shortDay(SPLIT.from) + " · " + (SPLIT.paidFrom ? "recurring payout since " + shortDay(SPLIT.paidFrom) + " · catch-up owed " + rbx(owed) : "owed as a one-time catch-up until the recurring payout is set (about Dec 25)")
-    : "Starts " + shortDay(SPLIT.from);
-  const mine7 = last7.reduce((n, r) => n + r.earned - splitEarned(r) * SPLIT.pct, 0);
-  $("m-mine").textContent = rbx(mine7);
-  $("m-mine-note").textContent = "≈ " + usd(mine7) + " · after the dev's " + Math.round(SPLIT.pct * 100) + "% from " + shortDay(SPLIT.from);
+  const P = (x) => Math.round(x * 100) + "%";
+  const sinceDays = Math.max(1, Math.ceil((Date.now() - SPLIT.startMs) / 86400000));
+  $("sp-sub").textContent = rbx(splitGross) + " earned since he started, 12 AM PST " + shortDay(SPLIT.from) + " · day " + sinceDays;
+  $("sp-me-pct").textContent = P(1 - SPLIT.pct); $("sp-dev-pct").textContent = P(SPLIT.pct);
+  $("sp-me").textContent = rbx(meTot); $("sp-dev").textContent = rbx(devTot);
+  $("sp-me-usd").textContent = "≈ " + usd(meTot) + " at DevEx";
+  $("sp-dev-usd").textContent = "≈ " + usd(devTot) + " at DevEx";
+  $("sp-bar").innerHTML = '<i class="me" style="width:' + (1 - SPLIT.pct) * 100 + '%">' + P(1 - SPLIT.pct) + '</i><i class="dev" style="width:' + SPLIT.pct * 100 + '%">' + P(SPLIT.pct) + "</i>";
+  $("sp-owe").innerHTML = SPLIT.paidFrom
+    ? '<span>Catch-up to send him for ' + shortDay(SPLIT.from) + "–" + shortDay(SPLIT.paidFrom) + ' (one-time payout)</span><b>' + rbx(owed) + "</b>"
+    : '<span>Owed to him so far · Roblox can\'t pay him yet, so send this as a one-time payout once he\'s eligible</span><b>' + rbx(owed) + "</b>";
+  const nowMs = Date.now(), at = (d) => Date.parse(d + "T08:00:00Z");
+  const steps = [
+    ["Started", shortDay(SPLIT.from), SPLIT.startMs],
+    ["Group payouts open", "~12/18 (group 1 month old)", at("2026-12-18")],
+    ["He can be paid", "~12/25 (2 weeks in group)", at("2026-12-25")],
+    ["Recurring 35% on", SPLIT.paidFrom ? shortDay(SPLIT.paidFrom) : "set it + send catch-up", SPLIT.paidFrom ? at(SPLIT.paidFrom) : Infinity],
+  ];
+  const next = steps.findIndex((st) => st[2] > nowMs);
+  $("sp-steps").innerHTML = steps.map((st, k) => '<div class="step ' + (st[2] <= nowMs ? "done" : k === next ? "now" : "") + '"><b>' + st[0] + "</b>" + esc(st[1]) + "</div>").join("");
   moneyChart($("c-money"), rows);
   renderVs(all, todayKey);
 
