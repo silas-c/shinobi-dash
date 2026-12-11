@@ -541,10 +541,11 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 <script type="module">
 
 const DEVEX = 0.0038; // USD per Robux
-// Revenue split with the new developer: 35% of Robux earned from this UTC day on (Roblox's revenue days are UTC).
+// Revenue split with the new developer: 35% of Robux earned since he started, 12 AM PST Dec 11 (08:00 UTC).
+// Roblox's revenue days are UTC, so the first day counts only the hourly sales from startMs (overview.splitStart).
 // Group payouts: group created 2026-11-18, ~1 month before payouts open (~Dec 18); new members wait ~2 weeks (~Dec 25).
 // Set paidFrom to the UTC day the recurring payout starts; days before it are owed as a one-time catch-up.
-const SPLIT = { pct: 0.35, from: "2026-12-11", paidFrom: null };
+const SPLIT = { pct: 0.35, from: "2026-12-11", startMs: Date.parse("2026-12-11T08:00:00Z"), paidFrom: null };
 // Data: Supabase project plsfxdxefoahgmgbcwwe, SQL function public.overview
 // (analytics/supabase/migrations). The publishable key is public by design;
 // the data is gated by the dashboard key the page asks for.
@@ -1367,15 +1368,18 @@ function render(data) {
   const dau7 = sum(last7, "dau");
   $("m-arpdau").textContent = dau7 ? "R$ " + (sum(last7, "earned") / dau7).toFixed(2) : "–";
   // ---- revenue split
+  // first day: only the hours after he started
+  const firstPart = data.splitStart ?? (data.salesHourly || []).reduce((n, [t, v]) => n + (dayKey(t) === SPLIT.from && +new Date(t) >= SPLIT.startMs ? v : 0), 0);
+  const splitEarned = (r) => (r.day === SPLIT.from ? Math.min(r.earned, firstPart) : r.day > SPLIT.from ? r.earned : 0);
   const splitDays = all.filter((r) => r.day >= SPLIT.from);
-  const splitTot = sum(splitDays, "earned") * SPLIT.pct;
-  const owed = sum(splitDays.filter((r) => !SPLIT.paidFrom || r.day < SPLIT.paidFrom), "earned") * SPLIT.pct;
+  const splitTot = splitDays.reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
+  const owed = splitDays.filter((r) => !SPLIT.paidFrom || r.day < SPLIT.paidFrom).reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
   $("m-split-label").firstChild.textContent = "Dev's share, " + Math.round(SPLIT.pct * 100) + "%";
   $("m-split").textContent = rbx(splitTot);
   $("m-split-note").textContent = splitDays.length
-    ? "≈ " + usd(splitTot) + " since " + shortDay(SPLIT.from) + " · " + (SPLIT.paidFrom ? "recurring payout since " + shortDay(SPLIT.paidFrom) + " · catch-up owed " + rbx(owed) : "owed as a one-time catch-up until the recurring payout is set (about Dec 25)")
+    ? "≈ " + usd(splitTot) + " since 12 AM PST " + shortDay(SPLIT.from) + " · " + (SPLIT.paidFrom ? "recurring payout since " + shortDay(SPLIT.paidFrom) + " · catch-up owed " + rbx(owed) : "owed as a one-time catch-up until the recurring payout is set (about Dec 25)")
     : "Starts " + shortDay(SPLIT.from);
-  const mine7 = last7.reduce((n, r) => n + r.earned * (r.day >= SPLIT.from ? 1 - SPLIT.pct : 1), 0);
+  const mine7 = last7.reduce((n, r) => n + r.earned - splitEarned(r) * SPLIT.pct, 0);
   $("m-mine").textContent = rbx(mine7);
   $("m-mine-note").textContent = "≈ " + usd(mine7) + " · after the dev's " + Math.round(SPLIT.pct * 100) + "% from " + shortDay(SPLIT.from);
   moneyChart($("c-money"), rows);
