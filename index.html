@@ -277,8 +277,8 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   <section class="card s12 split" id="split">
     <h2>Revenue split</h2>
     <div class="sub" id="sp-sub"></div>
-    <div class="split-side me"><div class="label"><i style="background:var(--gold)"></i>You · <span id="sp-me-pct"></span></div><div class="big" id="sp-me">–</div><div class="usd" id="sp-me-usd"></div></div>
-    <div class="split-side dev"><div class="label"><i style="background:var(--dev)"></i>Developer · <span id="sp-dev-pct"></span></div><div class="big" id="sp-dev">–</div><div class="usd" id="sp-dev-usd"></div></div>
+    <div class="split-side me"><div class="label"><i style="background:var(--gold)"></i>oioids · <span id="sp-me-pct"></span></div><div class="big" id="sp-me">–</div><div class="usd" id="sp-me-usd"></div></div>
+    <div class="split-side dev"><div class="label"><i style="background:var(--dev)"></i>jahambed · <span id="sp-dev-pct"></span></div><div class="big" id="sp-dev">–</div><div class="usd" id="sp-dev-usd"></div></div>
     <div class="split-bar" id="sp-bar"></div>
     <div class="split-owe" id="sp-owe"></div>
     <div class="steps" id="sp-steps"></div>
@@ -1408,20 +1408,20 @@ function render(data) {
   const owed = splitDays.filter((r) => !SPLIT.paidFrom || r.day < SPLIT.paidFrom).reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
   const P = (x) => Math.round(x * 100) + "%";
   const sinceDays = Math.max(1, Math.ceil((Date.now() - SPLIT.startMs) / 86400000));
-  $("sp-sub").textContent = rbx(splitGross) + " earned since he started, 12 AM PST " + shortDay(SPLIT.from) + " · day " + sinceDays;
+  $("sp-sub").textContent = rbx(splitGross) + " earned since jahambed started, 12 AM PST " + shortDay(SPLIT.from) + " · day " + sinceDays;
   $("sp-me-pct").textContent = P(1 - SPLIT.pct); $("sp-dev-pct").textContent = P(SPLIT.pct);
   $("sp-me").textContent = rbx(meTot); $("sp-dev").textContent = rbx(devTot);
   $("sp-me-usd").textContent = "≈ " + usd(meTot) + " at DevEx";
   $("sp-dev-usd").textContent = "≈ " + usd(devTot) + " at DevEx";
   $("sp-bar").innerHTML = '<i class="me" style="width:' + (1 - SPLIT.pct) * 100 + '%">' + P(1 - SPLIT.pct) + '</i><i class="dev" style="width:' + SPLIT.pct * 100 + '%">' + P(SPLIT.pct) + "</i>";
   $("sp-owe").innerHTML = SPLIT.paidFrom
-    ? '<span>Catch-up to send him for ' + shortDay(SPLIT.from) + "–" + shortDay(SPLIT.paidFrom) + ' (one-time payout)</span><b>' + rbx(owed) + "</b>"
-    : '<span>Owed to him so far · Roblox can\'t pay him yet, so send this as a one-time payout once he\'s eligible</span><b>' + rbx(owed) + "</b>";
+    ? '<span>Catch-up to send jahambed for ' + shortDay(SPLIT.from) + "–" + shortDay(SPLIT.paidFrom) + ' (one-time payout)</span><b>' + rbx(owed) + "</b>"
+    : '<span>Owed to jahambed so far · Roblox can\'t pay him yet, so send this as a one-time payout once he\'s eligible</span><b>' + rbx(owed) + "</b>";
   const nowMs = Date.now(), at = (d) => Date.parse(d + "T08:00:00Z");
   const steps = [
     ["Started", shortDay(SPLIT.from), SPLIT.startMs],
     ["Group payouts open", "~12/18 (group 1 month old)", at("2026-12-18")],
-    ["He can be paid", "~12/25 (2 weeks in group)", at("2026-12-25")],
+    ["jahambed can be paid", "~12/25 (2 weeks in group)", at("2026-12-25")],
     ["Recurring 35% on", SPLIT.paidFrom ? shortDay(SPLIT.paidFrom) : "set it + send catch-up", SPLIT.paidFrom ? at(SPLIT.paidFrom) : Infinity],
   ];
   const next = steps.findIndex((st) => st[2] > nowMs);
