@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08080e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4efe2" media="(prefers-color-scheme: light)">
 <title>Shinobi Analytics</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Inter:wght@400;500;600&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* The game's look (Client/InkUi): blue-black ink, paper-white text, Ryo
    gold for money, vermillion for the red-ink accents, the brush lettering
@@ -32,15 +34,23 @@ html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font:400 15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
 .num{font-family:var(--sans);font-variant-numeric:tabular-nums}
 a{color:inherit}
-header{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:16px 32px 0;position:sticky;top:0;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:2}
-.tabs{flex-basis:100%;width:100%;min-width:0;display:flex;gap:4px;margin:4px -12px -16px;overflow-x:auto;scrollbar-width:none}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:16px 32px 8px}
+/* the page tabs and the range stay on screen: a solid bar, nothing shows through */
+.nav{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:24px;padding:0 32px;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .seg{order:2;flex:none}
+.nav.norange .seg{display:none}
+.tabs{flex:1;min-width:0;display:flex;gap:4px;margin-left:-12px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
 .tabs button{all:unset;cursor:pointer;padding:10px 12px 12px;color:var(--muted);font-size:14px;white-space:nowrap;border-bottom:2px solid transparent;transition:color .15s,border-color .15s}
 .tabs button:hover{color:var(--text)}
 .tabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
 .tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:6px}
 .view{display:contents}.view[hidden]{display:none}
 .view>.section-title:first-child,.view>.section-head:first-child .section-title{margin-top:8px}
-.thumbs{display:grid;gap:12px}
+.thumbs{display:grid;gap:16px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.thumbs b{display:block;color:var(--text);font-weight:500;font-size:15px}
+.thumbs.small{gap:12px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.sub-h{font-size:14px;font-weight:500;color:var(--text2);margin:24px 0 12px}
 .tx td{vertical-align:middle;padding:12px 10px}
 .tx .when{color:var(--text2);line-height:1.35}
 .tx .who,.tx .what{display:flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;line-height:1.3;min-width:0}
@@ -110,12 +120,12 @@ mark{background:var(--gold-soft);color:inherit;border-radius:3px;padding:0 1px}
 .money .pace{margin-top:8px;font-size:14px;color:var(--muted)}
 .money .pace b{font-weight:500}
 .ob-note{grid-column:span 12;color:var(--muted);font-size:13px;margin:-4px 0 4px}
-.ob-step{display:grid;grid-template-columns:minmax(120px,200px) 1fr 72px 120px;gap:16px;align-items:center;height:40px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ob-step{display:grid;grid-template-columns:minmax(120px,200px) 1fr 72px 120px;gap:16px;align-items:center;min-height:40px;padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .ob-step:first-child{border-top:0}
 .ob-step .bar{margin:0}
 .ob-step .n{text-align:right;font-weight:500}
 .ob-step .dr{text-align:right;color:var(--muted);font-size:13px}
-.ob-foot{display:flex;gap:24px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--text2);font-size:13px}
+.ob-foot{display:flex;gap:8px 24px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--text2);font-size:13px}
 .ob-foot b{font-weight:500;color:var(--text)}
 .ob-t{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .ob-t:first-child{border-top:0;padding-top:0}
@@ -145,6 +155,36 @@ mark{background:var(--gold-soft);color:inherit;border-radius:3px;padding:0 1px}
 .vs-bar i.soft{background:var(--gold-soft)}
 .vs-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text2)}
 .facts{margin-top:32px;display:grid;gap:0}
+.facts.cols{margin-top:0;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:32px}
+.day-pick{appearance:none;-webkit-appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23878293' stroke-width='1.6'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:9px 36px 9px 16px;font:14px var(--sans);margin-bottom:8px;max-width:100%}
+.day-pick:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fn-new{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+/* Creator Hub's benchmark cards, in Creator Hub's own look (always dark) */
+.hub{grid-column:span 12;background:#121215;color:#f7f7f8;border-radius:var(--r);padding:28px;font-family:"Builder Sans","Figtree",var(--sans);font-feature-settings:normal}
+.hub-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.hub h2{font-size:21px;line-height:1.3;font-weight:700;margin:0}
+.hub-sub{color:#d5d7dd;font-size:15px;margin:2px 0 0}
+.hub select{appearance:none;-webkit-appearance:none;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23f7f7f8' stroke-width='1.6'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:#f7f7f8;border:0;border-radius:8px;padding:8px 36px 8px 12px;font:700 15px "Builder Sans","Figtree",var(--sans);cursor:pointer}
+.hub select:hover{background-color:#202227}.hub select:focus-visible{outline:2px solid #f7f7f8}
+.hub select option{background:#202227}
+.hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hub-card{position:relative;border:1px solid #33343b;border-radius:12px;padding:20px 20px 21px}
+.hub-t{color:#d5d7dd;font-size:15px;font-weight:600;line-height:22px;padding-right:28px}
+.hub-i{position:absolute;right:20px;top:20px;width:20px;height:20px;cursor:help}
+.hub-v{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:700;line-height:26px}
+.hub-v svg{width:20px;height:20px;margin-right:-3px}
+.hub-d{font-size:14px;font-weight:600;line-height:20px;border-radius:4px;padding:0 6px;background:#31323a;color:#f7f7f8}
+.hub-d.up{background:#182f26;color:#3cc27e}
+.hub-bar{position:relative;height:10px;margin:45px 0 0}
+.hub-bar>i{position:absolute;top:0;height:10px;border-radius:5px;background:#535359;overflow:hidden}
+.hub-bar>i>i{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.hub-bar>span{position:absolute;top:-34px;transform:translateX(-50%);font-size:15px;font-weight:700}
+.hub-bar>em{position:absolute;top:50%;width:17px;height:17px;border-radius:50%;background:#bbbcbe;border:2px solid #f7f7f8;transform:translate(-50%,-50%);box-shadow:0 0 0 3px rgba(18,18,21,.55)}
+.hub-marks{position:relative;height:60px}
+.hub-marks div{position:absolute;top:18px;transform:translateX(-50%);background:#272930;border-radius:6px;padding:3px 8px;text-align:center;font-size:14.5px;line-height:17.5px;font-weight:700;color:#d5d7dd;white-space:nowrap}
+.hub-marks div::before{content:"";position:absolute;left:50%;top:-5px;transform:translateX(-50%);border:6px solid transparent;border-top:0;border-bottom-color:#272930}
+.hub-foot{color:#a9abb3;font-size:13.5px;line-height:1.55;margin:18px 0 0;max-width:92ch}
+@media (max-width:820px){.hub{padding:20px 16px}.hub-grid{grid-template-columns:minmax(0,1fr)}}
 .split{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px;padding:32px}
 .split h2{grid-column:1/-1;font:400 30px/1.1 var(--serif);margin:0}
 .split .sub{grid-column:1/-1;color:var(--text2);font-size:14px;margin-top:-8px}
@@ -223,8 +263,8 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 #gate input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 #gate button{margin-top:12px;width:100%;background:var(--text);color:var(--bg);border:0;border-radius:999px;padding:12px;font:500 15px var(--sans);cursor:pointer}
 #gate .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
-@media (max-width:1100px){.vs{grid-template-columns:1fr}.vs>div+div .head{display:none}.s8,.s6,.s4,.s3{grid-column:span 12}.money{grid-template-columns:1fr}.stats4 .s3{grid-column:span 6}}
-@media (max-width:640px){.ob-step{grid-template-columns:1fr 64px 88px}.ob-step .bar{display:none}.vs-bar{display:none}.vs-row{grid-template-columns:56px 1fr 1fr 64px;gap:12px}header{padding:12px 16px;flex-wrap:wrap}main{padding:12px 16px 64px}.money{padding:24px}.money .big{font-size:58px}.stat .value{font-size:36px}.search{width:100%}.stats4 .s3{grid-column:span 12}.seg{width:100%}.seg button{flex:1;text-align:center;padding:7px 8px}.section-title{font-size:28px;margin-top:32px}.tabs{margin:0 -4px -12px}}
+@media (max-width:1100px){.facts.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.nav .seg button{padding:7px 10px}.vs{grid-template-columns:1fr}.vs>div+div .head{display:none}.s8,.s6,.s4,.s3{grid-column:span 12}.money{grid-template-columns:1fr}.stats4 .s3{grid-column:span 6}}
+@media (max-width:640px){.ob-step{grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;padding:10px 0}.ob-step .bar{grid-column:1/-1;grid-row:2}.ob-step .dr{min-width:84px}.facts.cols{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}.thumbs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#ob-ba table{font-size:13px;table-layout:fixed}#ob-ba th:first-child{width:31%}#ob-ba th,#ob-ba td{white-space:normal;padding:10px 4px;vertical-align:top;line-height:1.35}#ob-ba .small-n{display:block;margin:2px 0 0}.card{padding:20px}.vs-bar{display:none}.vs-row{grid-template-columns:72px 1fr 1fr 48px;gap:8px;font-size:14px}.vs-row .d{line-height:1.2}.vs-row .d small{font-size:11px;margin-left:4px}.vs-row.head>:nth-child(2){display:none}.vs-row.head{white-space:nowrap}header{padding:12px 16px 4px;gap:10px 16px}.nav{display:block;top:-52px;padding:0}.nav.norange{top:0}.nav .seg{height:52px;align-items:center;padding:0 16px}.tabs{margin:0;padding:0 4px}main{padding:12px 16px 64px}.money{padding:24px}.money .big{font-size:58px}.stat .value{font-size:36px}.search{width:100%}.stats4 .s3{grid-column:span 12}.seg{width:100%}.seg button{flex:1;text-align:center;padding:7px 8px}.section-title{font-size:28px;margin-top:32px}}
 </style>
 </head>
 <body>
@@ -239,14 +279,15 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
 <header>
   <h1>Shinobi <b>Shenanigans</b></h1>
   <span class="status" id="updated"><span class="dot off"></span>Connecting</span>
-  <span class="spacer"></span>
+</header>
+<div class="nav" id="nav">
   <div class="seg" id="range" aria-label="Range for charts and tables">
     <button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="90">90 days</button><button data-d="0" aria-pressed="true">All time</button>
   </div>
   <nav class="tabs" id="tabs" aria-label="Dashboard pages">
-    <button data-v="overview" aria-pressed="true">Today</button><button data-v="growth">Discovery</button><button data-v="newplayers">New players</button><button data-v="money">Money</button><button data-v="game">Characters and combat</button><button data-v="days">Day by day</button>
+    <button data-v="overview" aria-pressed="true">Today</button><button data-v="bench">Benchmarks</button><button data-v="growth">Discovery</button><button data-v="newplayers">New players</button><button data-v="money">Money</button><button data-v="game">Characters and combat</button><button data-v="days">Day by day</button>
   </nav>
-</header>
+</div>
 
 <main>
   <div class="view" data-view="overview">
@@ -269,7 +310,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div>
       <div class="legend"><span><i style="background:var(--gold)"></i>Earned</span><span><i style="background:var(--gold-soft)"></i>On track for, rest of today</span><span><i style="background:var(--text2);height:2px;vertical-align:3px"></i>Usual day</span></div>
       <div id="c-money" class="chart"></div>
-      <p class="hint" style="margin:12px 0 0">Robux you keep, after Roblox's 30% cut. Dollars use DevEx's standard rate, $38 per 10,000 Robux earned after Sept 5, 2025. The $54 U.S. 18+ rate needs R15-only characters, and this game is R6, so it doesn't apply. Cash-outs start at 30,000 Robux</p>
+      <p class="hint" style="margin:12px 0 0">Robux you keep, after Roblox's 30% cut. Dollars use DevEx's standard rate, $38 per 10,000 Robux earned after Sept 5, 2025. The higher $54 rate for U.S. 18+ players isn't counted: Roblox decides which games get it. Cash-outs start at 30,000 Robux</p>
     </div>
   </section>
 
@@ -328,10 +369,22 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   </section>
   <section class="card s4">
     <h2>New player funnel</h2>
-    <p class="hint">Last 7 days, share of players who joined</p>
+    <p class="hint">First-time players, last 7 days, as a share of everyone who joined</p>
     <div id="t-funnel"></div>
   </section>
 
+  </div>
+
+  <div class="view" data-view="bench">
+  <!-- Creator Hub > Overview > Benchmarks, without its wait (rpc benchmarks) -->
+  <section class="hub">
+    <div class="hub-top">
+      <div><h2>Benchmarks based on action genre</h2><p class="hub-sub" id="hub-sub">Loading</p></div>
+      <select id="hub-mode" aria-label="Which 7 days"><option value="live">7 day average, live</option><option value="hub">7 day average, as Creator Hub shows it</option></select>
+    </div>
+    <div class="hub-grid" id="hub-grid"></div>
+    <p class="hub-foot" id="hub-foot"></p>
+  </section>
   </div>
 
   <div class="view" data-view="growth">
@@ -343,19 +396,21 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
     <div class="card stat s3"><div class="label">Recommendation play-through</div><div class="value" id="h-rfy">–</div><div class="delta" id="h-rfy-d"></div></div>
     <div class="card stat s3"><div class="label">Left in the first minute</div><div class="value" id="h-bounce">–</div><div class="delta" id="h-bounce-d"></div></div>
   </section>
-  <section class="card s8">
-    <h2>Shown on Home, per day</h2>
-    <p class="hint">Unique people Roblox showed the game to in Home recommendations. Hover a day for clicks, plays and QPTR</p>
-    <div id="c-home" class="chart"></div>
-  </section>
-  <section class="card s4">
-    <h2>Your thumbnails</h2>
+  <section class="card s12">
+    <h2>Home thumbnails</h2>
     <p class="hint" id="th-hint"></p>
     <div class="thumbs" id="th-list"></div>
+    <div class="sub-h" id="tg-hint"></div>
+    <div class="thumbs small" id="tg-list"></div>
+  </section>
+  <section class="card s12">
+    <h2>Shown on Home, per day</h2>
+    <p class="hint">People Roblox showed the game to in Home recommendations each day. Hover a day for clicks, plays and QPTR</p>
+    <div id="c-home" class="chart"></div>
   </section>
   <section class="card s12">
     <h2>By where they saw it</h2>
-    <p class="hint">Unique people over the selected range. QPTR is qualified plays (a play Roblox counts as real engagement) per person shown. Friends and Other join without being shown the game, so they have no QPTR</p>
+    <p class="hint">Daily unique people added up over the selected range, so someone shown the game on 3 days counts 3 times. QPTR is qualified plays (a play Roblox counts as real engagement) per person shown. Friends and Other join without being shown the game, so they have no QPTR</p>
     <div class="scroll" id="t-src"></div>
   </section>
 
@@ -385,7 +440,7 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   <!-- training yard (Server/TutorialService) -->
   <div class="section-head">
     <h2 class="section-title">Training yard</h2>
-    <div class="seg" id="ob-days" aria-label="Day for the training yard"></div>
+    <select class="day-pick" id="ob-days" aria-label="Day for the training yard"></select>
   </div>
   <p class="ob-note s12" id="ob-note"></p>
   <section class="card s8">
@@ -525,22 +580,16 @@ tbody tr:hover td:last-child{border-radius:0 8px 8px 0}
   <!-- combat (Server/CombatStats) -->
   <h2 class="section-title">Combat</h2>
   <section class="stats4" style="grid-column:span 12;display:grid;grid-template-columns:repeat(12,1fr);gap:12px">
-    <div class="card stat s3"><div class="label">Swings that hit</div><div class="value" id="cb-hit">–</div><div class="delta" id="cb-hit-d"></div></div>
-    <div class="card stat s3"><div class="label">Blocks punished</div><div class="value" id="cb-bp">–</div><div class="delta" id="cb-bp-d"></div></div>
-    <div class="card stat s3"><div class="label">Trades that clash</div><div class="value" id="cb-clash">–</div><div class="delta" id="cb-clash-d"></div></div>
-    <div class="card stat s3"><div class="label">New players quitting after a death</div><div class="value" id="cb-rage">–</div><div class="delta" id="cb-rage-d"></div></div>
+    <div class="card stat s4"><div class="label">Swings that hit</div><div class="value" id="cb-hit">–</div><div class="delta" id="cb-hit-d"></div></div>
+    <div class="card stat s4"><div class="label">Blocks punished</div><div class="value" id="cb-bp">–</div><div class="delta" id="cb-bp-d"></div></div>
+    <div class="card stat s4"><div class="label">New players quitting after a death</div><div class="value" id="cb-rage">–</div><div class="delta" id="cb-rage-d"></div></div>
   </section>
   <section class="card s12">
     <h2>By ping</h2>
     <p class="hint">Each fighter's own round trip, over the selected range. Confirm is press to confirmed hit, 95th percentile</p>
     <div class="scroll" id="t-cb-ping"></div>
   </section>
-  <section class="card s6">
-    <h2>Trades by ping pair</h2>
-    <p class="hint">Both fighters' M1s reaching each other; repeat clashes are a second clash within a second</p>
-    <div class="scroll" id="t-cb-pairs"></div>
-  </section>
-  <section class="card s6">
+  <section class="card s12">
     <h2>By input and first session</h2>
     <p class="hint">Input as the game reports it; first session means the player's first ever visit</p>
     <div class="scroll" id="t-cb-split"></div>
@@ -584,8 +633,8 @@ const SPLIT = { pct: 0.35, from: "2026-12-11", startMs: Date.parse("2026-12-11T0
 const SUPABASE = "https://plsfxdxefoahgmgbcwwe.supabase.co";
 const PUBLISHABLE_KEY = "sb_publishable_NcKE241DRCWnRNYusa4uxw_CcL0G_Y6";
 const client = {
-  async query(_fn, args) {
-    const r = await fetch(SUPABASE + "/rest/v1/rpc/overview", {
+  async query(fn, args) {
+    const r = await fetch(SUPABASE + "/rest/v1/rpc/" + fn, {
       method: "POST",
       headers: { apikey: PUBLISHABLE_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(args),
@@ -709,6 +758,9 @@ function showView(v) {
   view = v;
   for (const el of document.querySelectorAll(".view")) el.hidden = el.dataset.view !== v;
   for (const b of $("tabs").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.v === v));
+  $("nav").classList.toggle("norange", v === "bench"); // always its own 7 days
+  const on = $("tabs").querySelector('[aria-pressed="true"]'), bar = $("tabs");
+  if (on) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
   try { localStorage.setItem("dashView", v); } catch {}
 }
 showView(view);
@@ -725,9 +777,12 @@ async function refresh() {
   const request = ++refreshRequest;
   if (document.hidden) return;
   if (!key) return gate();
+  let failed = false;
   try {
     const data = await client.query(overview, { key, days });
     if (request === refreshRequest) render(data);
+    // after the overview, not beside it: a slow answer must not hold it up
+    client.query("benchmarks", { key }).then((b) => { bench = b; renderBench(); }, () => { if (!bench) $("hub-sub").textContent = "Couldn't load the benchmarks, trying again in 5 minutes"; });
   } catch (err) {
     if (request !== refreshRequest) return;
     if (String(err).includes("bad key")) {
@@ -735,10 +790,11 @@ async function refresh() {
       key = "";
       gate("That key didn't work");
     } else {
+      failed = true;
       $("updated").innerHTML = '<span class="dot off"></span>Disconnected';
     }
   } finally {
-    if (request === refreshRequest && key) refreshTimer = setTimeout(refresh, REFRESH_MS);
+    if (request === refreshRequest && key) refreshTimer = setTimeout(refresh, failed ? 20_000 : REFRESH_MS);
   }
 }
 document.addEventListener("visibilitychange", refresh);
@@ -779,7 +835,7 @@ function renderVs(all, todayKey) {
     '<div><span>Made beyond usual, those days</span><b class="' + (diff >= 0 ? "up" : "down") + '">' + (diff >= 0 ? "+" : "−") + rbx(Math.abs(diff)) + "</b></div>" : "";
   const max = Math.max(...list.map((r) => Math.max(r.earned + (r.projected || 0), r.expected)));
   const W = (n) => ((n / max) * 100).toFixed(1) + "%";
-  const head = '<div class="vs-row head"><span>Day</span><span></span><span class="e">Made</span><span class="u">Usual day</span><span class="p">Difference</span></div>';
+  const head = '<div class="vs-row head"><span>Day</span><span></span><span class="e">Made</span><span class="u">Usual day</span><span class="p">Diff</span></div>';
   const row = (r) => {
     const now = r.day === todayKey;
     const bar = '<div class="vs-bar">' + (now && r.projected > 0 ? '<i class="soft" style="width:' + W(r.earned + r.projected) + '"></i>' : "") + '<i style="width:' + W(r.earned) + '"></i><em style="left:' + W(r.expected) + '"></em></div>';
@@ -792,6 +848,8 @@ function renderVs(all, todayKey) {
 }
 
 // Earnings per day: bars, with a tick for a usual day (the 7 days before).
+// every how many bars a date label fits
+const labelEvery = (slot) => Math.max(1, Math.ceil(44 / slot));
 function moneyChart(el, rows) {
   const w = el.clientWidth || 800, h = w < 600 ? 240 : 380, pl = 56, pr = 8, pt = 8, pb = 24;
   if (!rows.some((r) => r.earned > 0)) { el._hover = null; el.innerHTML = '<div class="empty">No sales in this range yet</div>'; return; }
@@ -799,7 +857,7 @@ function moneyChart(el, rows) {
   const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
   let g = grid, hits = "";
   const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
-  const every = Math.ceil(rows.length / 10);
+  const every = labelEvery(slot);
   const gold = css("--gold"), soft = css("--gold-soft"), ink2 = css("--text2");
   const todayKey = dayKey(Date.now());
   const tips = [];
@@ -880,7 +938,7 @@ function playersChart(el, rows) {
   const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
   let g = grid, hits = "";
   const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
-  const every = Math.ceil(rows.length / 10);
+  const every = labelEvery(slot);
   const retC = css("--ret"), gold = css("--gold"), tips = [];
   rows.forEach((r, i) => {
     const x = pl + slot * i + (slot - bw) / 2, cx = x + bw / 2;
@@ -912,7 +970,7 @@ function adsChart(el, rows) {
   const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step, (v) => "$" + fmt(v));
   let g = grid, hits = "";
   const slot = (w - pl - pr) / rows.length, bw = Math.max(2, Math.min(16, slot * 0.33));
-  const every = Math.ceil(rows.length / 10);
+  const every = labelEvery(slot);
   const red = css("--accent"), gold = css("--gold"), tips = [];
   const todayKey = dayKey(Date.now());
   rows.forEach((r, i) => {
@@ -961,8 +1019,13 @@ const NICE = {
 };
 const COUNTRY = (() => { try { return new Intl.DisplayNames(["en"], { type: "region" }); } catch { return null; } })();
 const nice = (dim, k) => (dim === "Country" && COUNTRY ? COUNTRY.of(k) || k : NICE[k] || k.replace(/([a-z])([A-Z])/g, "$1 $2"));
-const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : (last && last.catalog && last.catalog[k] ? last.catalog[k].name : k));
+const SPECIAL_ITEM = /^(privateserver|subscription)_/;
+const itemNames = () => new Set(Object.values((last && last.catalog) || {}).map((c) => c.name));
+const itemName = (k) => (/^privateserver_/.test(k) ? "Private server" : /^subscription_/.test(k) ? "Shinobi VIP" : (last && last.catalog && last.catalog[k] ? last.catalog[k].name : k));
 const itemIcon = (k) => { const c = last && last.catalog && last.catalog[k]; return c && c.icon ? '<img class="ico" src="' + esc(c.icon) + '" alt="" loading="lazy">' : ""; };
+const STEP_NAME = { LeftYard: "Left the training yard", Fight1Won: "Won guided fight 1", Fight2Won: "Won guided fight 2", Fight3Won: "Won guided fight 3",
+  SawTomorrowCard: "Saw the \"come back tomorrow\" card", ClaimedDay1Reward: "Claimed the day 1 reward", ClaimedDay2Reward: "Claimed the day 2 reward",
+  CompletedDailyQuest: "Finished a daily quest", ReturnedDay2: "Came back on day 2", PressedEnterPvp: "Pressed Enter PvP", ControlsReady: "Controls ready", NoReadySignal: "Controls never reported ready" };
 const STEP_ORDER = ["Joined", "Deployed", "First hit", "First kill", "First mission", "First unlock", "Ten minutes"];
 
 // ---------------------------------------------------------------- players online
@@ -1317,7 +1380,9 @@ function buildDays(data, count) {
       earned: Math.max(get("ItemMonetizationRevenue", d) ?? get("DailyRevenue", d) ?? (o ? o.robux * 0.7 : 0), hourSum.get(d) || 0),
       sessions: get("Visits", d) ?? (o ? o.sessions : null),
       sessionMin: get("AverageSessionLengthMinutes", d) ?? (o && o.closedSessions ? o.playtimeSec / o.closedSessions / 60 : null),
-      peak: get("PeakConcurrentPlayers", d) ?? (o ? o.peakCcu : null),
+      // most players at once: the hourly peaks and our minute counts (Roblox's
+      // daily figure reads lower than its own hourly peaks)
+      peak: (data.peaks && data.peaks[d]) ?? get("PeakConcurrentPlayers", d) ?? (o ? o.peakCcu : null),
       payers: get("PayingUsers", d) ?? (o ? o.payers : null),
       d1: get("ForwardD1Retention", d),
       d7: get("ForwardD7Retention", d),
@@ -1401,11 +1466,13 @@ function render(data) {
   $("m-arpdau").textContent = dau7 ? "R$ " + (sum(last7, "earned") / dau7).toFixed(2) : "–";
   // ---- revenue split
   const firstPart = data.splitStart ?? (data.salesHourly || []).reduce((n, [t, v]) => n + (dayKey(t) === SPLIT.from && +new Date(t) >= SPLIT.startMs ? v : 0), 0);
-  const splitEarned = (r) => (r.day === SPLIT.from ? Math.min(r.earned, firstPart) : r.day > SPLIT.from ? r.earned : 0);
-  const splitDays = all.filter((r) => r.day >= SPLIT.from);
-  const splitGross = splitDays.reduce((n, r) => n + splitEarned(r), 0);
+  // from the server's own list of days, so the range buttons don't change it
+  const earnedOn = new Map(Object.entries(data.splitDays || {}));
+  for (const r of all) earnedOn.set(r.day, Math.max(r.earned, earnedOn.get(r.day) || 0));
+  const splitDays = [...earnedOn].filter(([d]) => d >= SPLIT.from).map(([d, v]) => [d, d === SPLIT.from ? Math.min(v, firstPart) : v]);
+  const splitGross = splitDays.reduce((n, [, v]) => n + v, 0);
   const devTot = splitGross * SPLIT.pct, meTot = splitGross - devTot;
-  const owed = splitDays.filter((r) => !SPLIT.paidFrom || r.day < SPLIT.paidFrom).reduce((n, r) => n + splitEarned(r), 0) * SPLIT.pct;
+  const owed = splitDays.filter(([d]) => !SPLIT.paidFrom || d < SPLIT.paidFrom).reduce((n, [, v]) => n + v, 0) * SPLIT.pct;
   const P = (x) => Math.round(x * 100) + "%";
   const sinceDays = Math.max(1, Math.ceil((Date.now() - SPLIT.startMs) / 86400000));
   $("sp-sub").textContent = rbx(splitGross) + " earned since jahameb started, 12 AM PST " + shortDay(SPLIT.from) + " · day " + sinceDays;
@@ -1416,7 +1483,7 @@ function render(data) {
   $("sp-bar").innerHTML = '<i class="me" style="width:' + (1 - SPLIT.pct) * 100 + '%">' + P(1 - SPLIT.pct) + '</i><i class="dev" style="width:' + SPLIT.pct * 100 + '%">' + P(SPLIT.pct) + "</i>";
   $("sp-owe").innerHTML = SPLIT.paidFrom
     ? '<span>Catch-up to send jahameb for ' + shortDay(SPLIT.from) + "–" + shortDay(SPLIT.paidFrom) + ' (one-time payout)</span><b>' + rbx(owed) + "</b>"
-    : '<span>Owed to jahameb so far · Roblox can\'t pay him yet, so send this as a one-time payout once he\'s eligible</span><b>' + rbx(owed) + "</b>";
+    : '<span>Owed to jahameb so far · ' + (Date.now() >= Date.parse("2026-12-25T08:00:00Z") ? "group payouts should be open to them since about 12/25: send this as a one-time payout, then turn on the recurring 35%" : "send this as a one-time payout once Roblox allows it, about 12/25") + "</span><b>" + rbx(owed) + "</b>";
   const nowMs = Date.now(), at = (d) => Date.parse(d + "T08:00:00Z");
   const steps = [
     ["Started", shortDay(SPLIT.from), SPLIT.startMs],
@@ -1474,23 +1541,25 @@ function render(data) {
   $("dau-pending").textContent = pending.length ? "Roblox hasn't reported " + pending.join(" and ") + " yet; live counts start once the game is published" : "";
 
   // funnel (our own once live, Roblox's until then)
+  // Each step is measured against the players who joined on the days that step
+  // was being counted (newer steps started later than the first ones).
   const fr = data.funnel.length
-    ? data.funnel.map((x) => ({ key: x.name, value: x.count }))
-    : [...data.funnelRbx].sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key));
-  const top = fr.length ? fr[0].value : 0;
+    ? data.funnel.map((x) => ({ step: x.step, key: STEP_NAME[x.name] || x.name, value: x.count, base: x.base || data.funnel[0].count, from: x.from }))
+    : [...data.funnelRbx].sort((a, b) => STEP_ORDER.indexOf(a.key) - STEP_ORDER.indexOf(b.key)).map((x, i, a) => ({ step: i + 1, key: x.key, value: x.value, base: a[0].value }));
+  const mainSteps = fr.filter((s) => s.step <= 7), newSteps = fr.filter((s) => s.step > 7);
+  const stepRow = (s, before) => {
+    const of = s.base ? s.value / s.base : 0;
+    // only the first four happen in order, so only they can "lose" players
+    const drop = before && s.step <= 4 ? 1 - s.value / before.value : 0;
+    const tip = tt(s.key, [["", "Players", fmt(s.value)], ["", "Who joined on those days", fmt(s.base)], ["", "Share", pct(of)], drop > 0 && ["", "Lost since the step before", fmt(before.value - s.value) + " · " + pct(drop)]],
+      s.from ? "First-time players since " + shortDay(s.from) + " (UTC days)" : "First-time players, last 7 days");
+    return '<div data-tip="' + esc(tip) + '"><div class="row-top"><span>' + esc(s.key) + '</span><span class="num">' + pct(of, 0) + " <small>" + fmt(s.value) + "</small></span></div>" +
+      '<div class="bar gold"><i style="width:' + Math.min(100, of * 100) + '%"></i></div>' + (drop > 0.25 ? '<small class="down">' + pct(drop, 0) + " drop from the step before</small>" : "") + "</div>";
+  };
+  const newFrom = newSteps.map((s) => s.from).filter(Boolean).sort()[0];
   $("t-funnel").innerHTML = fr.length
-    ? '<div class="rows">' + fr.map((s, i) => {
-        const drop = i ? 1 - s.value / fr[i - 1].value : 0;
-        const tip = tt(s.key, [
-          ["", "Players", fmt(s.value)],
-          ["", "Of everyone who joined", pct(s.value / top)],
-          i && ["", "From the step before", pct(1 - drop)],
-          i && ["", "Lost at this step", fmt(fr[i - 1].value - s.value)],
-        ], "First-time players, last 7 days");
-        return '<div data-tip="' + esc(tip) + '"><div class="row-top"><span>' + esc(s.key) + '</span><span class="num">' + pct(s.value / top, 0) + ' <small>' + fmt(s.value) + "</small></span></div>" +
-          '<div class="bar gold"><i style="width:' + (top ? (s.value / top) * 100 : 0) + '%"></i></div>' +
-          (drop > 0.25 ? '<small class="down">' + pct(drop, 0) + " drop from the step before</small>" : "") + "</div>";
-      }).join("") + "</div>"
+    ? '<div class="rows">' + mainSteps.map((s, i) => stepRow(s, mainSteps[i - 1])).join("") + "</div>" +
+      (newSteps.length ? '<div class="fn-new"><p class="hint" style="margin-bottom:14px">Newer steps' + (newFrom ? ", counted since " + shortDay(newFrom) : "") + '. Not in order</p><div class="rows">' + newSteps.map((s) => stepRow(s)).join("") + "</div></div>" : "")
     : '<div class="empty">No funnel steps yet</div>';
 
   renderRobux(data);
@@ -1544,19 +1613,26 @@ function render(data) {
   // ---- discovery
   const done7 = rows.filter((r) => r.day !== todayKey);
   const imp = sum(done7, "impressions");
-  const R = data.rbx, mean = (m) => { const v = Object.entries(R[m] || {}).filter(([d]) => d >= rows[0].day).map(([, x]) => x); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  // rates weighted by how many people each day's rate is about
+  const R = data.rbx, inDays = done7.map((r) => r.day);
+  const rate = (m, weight) => {
+    let n = 0, d = 0;
+    for (const day of inDays) { const v = (R[m] || {})[day], w = weight(day); if (v != null && w > 0) { n += v * w; d += w; } }
+    return d ? n / d : null;
+  };
+  const shownOn = (day) => (R.UniqueUsersWithImpressions || {})[day] || 0;
   const disc = [
-    ["Shown the game", fmt(imp), "unique people"],
-    ["Clicked it", pct(mean("ImpressionCVR")), "of people shown"],
-    ["Played after opening", pct(mean("ClickCVR")), "of page visits"],
-    ["Played after seeing it", pct(mean("EndToEndCVR")), "of people shown"],
+    ["Shown the game", fmt(imp), "daily unique people, added up"],
+    ["Clicked it", pct(rate("ImpressionCVR", shownOn)), "of people shown"],
+    ["Played after opening", pct(rate("ClickCVR", (day) => shownOn(day) * ((R.ImpressionCVR || {})[day] || 0))), "of people who clicked"],
+    ["Played after seeing it", pct(rate("EndToEndCVR", shownOn)), "of people shown"],
   ];
   $("disc").innerHTML = disc.map((d) => '<div class="stat"><div class="label">' + d[0] + '</div><div class="value" style="font-size:36px">' + d[1] + '</div><div class="delta">' + d[2] + "</div></div>").join("");
   for (const dim of ["AcquisitionSource", "Platform", "AgeGroupV2", "Country"]) {
     const nd = rows.filter((r) => r.roblox).length || rows.length;
     const list = (data.breakdowns[dim] || []).filter((r) => r.value > 0 && !/RESERVED/.test(r.key));
     rankList($("b-" + dim), list.slice(0, dim === "Country" ? 8 : 6).map((r) => ({ ...r, label: nice(dim, r.key) })), {
-      value: () => "", sub: (r, total) => pct(r.value / total, 0),
+      total: (data.bdTotals || {})[dim], value: () => "", sub: (r, total) => pct(r.value / total, 0),
       tip: (r, total) => tt(r.label, [
         ["", dim === "AcquisitionSource" ? "Share of players" : "Share of daily players", pct(r.value / total)],
         ["", dim === "AcquisitionSource" ? "Players a day" : "Daily players", "≈ " + fmt(r.value / nd)],
@@ -1594,6 +1670,7 @@ function render(data) {
     : '<div class="empty">No data in this range</div>';
 }
 // ---- combat (Server/CombatStats): counters summed per bucket over the range
+const REJECT_NAME = { attackbusy: "Attack while busy", attackcooldown: "Attack on cooldown", attackcombo: "Attack after the combo ended", attackrate: "Attacks sent too fast", dashbusy: "Dash while busy", dashcooldown: "Dash on cooldown" };
 const PING_NAME = { lo: "Under 80 ms", mid: "80–140 ms", hi: "Over 140 ms" };
 const INPUT_NAME = { kbm: "Keyboard and mouse", touch: "Touch", gamepad: "Gamepad", unknown: "Not reported" };
 const cAdd = (into, c) => { for (const k in c) into[k] = (into[k] || 0) + c[k]; return into; };
@@ -1618,15 +1695,13 @@ function hpct(c, pre, p, w) {
 }
 const ms = (x) => (x == null ? '<span class="muted">–</span>' : "≤ " + x + " ms");
 const pc = (a, b) => (b > 0 ? pct(a / b) : '<span class="muted">–</span>');
-const actorTrades = (c) => (c.tWin || 0) + (c.tLoss || 0) + (c.clash || 0) + (c.void || 0) + (c.tout || 0);
-const pairTrades = (c) => (c.win || 0) + (c.clash || 0) + (c.void || 0) + (c.tout || 0);
 const drops = (c) => Object.keys(c).filter((k) => k.slice(0, 4) === "drop").reduce((n, k) => n + c[k], 0);
 // ---- characters, Ryo, quits: counters under "ch:<id>", "ryo", "q:<new>"
-const CHARS = {"NineTailedVessel":["Nine-Tailed Vessel",0],"Exile":["Last Avenger",0],"CopyNinja":["Copy Ninja",0],"CagedBird":["Caged Bird",0],"ToadSage":["Toad Sage",0],"ForestFounder":["Forest Founder",0],"YouthfulFist":["Youthful Fist",0],"SyntheticSage":["Synthetic Sage",0],"MaskedMan":["Masked Man",450],"YellowFlash":["Yellow Flash",500],"GhostOfTheValley":["Ghost of the Valley",300],"RainGod":["God of the Rain",250],"VortexSon":["Vortex Son",300],"BlossomFist":["Blossom Fist",180],"BodyFlicker":["Body Flicker",500],"ShadowStrategist":["Shadow Strategist",300],"RavenProdigy":["Raven Prodigy",600],"ModifiedVessel":["Modified Vessel",300],"MoonProgenitor":["Moon Progenitor",300],"PaleMonarch":["Pale Monarch",200],"HonoredOne":["Honored One",0],"DuneWarden":["Dune Warden",200]}; // id: [name, Ryo price] (Shared/Characters)
-const RYO_NAMES = { Kill: "PvP kills", Missions: "Missions", StarterMissions: "Starter missions", Login: "Daily login", Gift: "Playtime gifts", Bounty: "Bounty board", Bandit: "Bandits", Group: "Group reward", Pack: "Ryo packs (Robux)", Starter: "Starter Pack (Robux)", Character: "Characters", Outfit: "Outfits", Cosmetic: "Cosmetics", Tool: "Tools", Dev: "Dev panel", Other: "Other" };
+const CHARS = {"NineTailedVessel":["Nine-Tailed Vessel",0,""],"Exile":["Last Avenger",0,""],"CopyNinja":["Copy Ninja",0,""],"CagedBird":["Caged Bird",0,""],"ToadSage":["Toad Sage",0,""],"ForestFounder":["Forest Founder",0,""],"YouthfulFist":["Youthful Fist",0,""],"SyntheticSage":["Synthetic Sage",0,""],"MaskedMan":["Masked Man",450,""],"YellowFlash":["Yellow Flash",800,""],"GhostOfTheValley":["Ghost of the Valley",300,""],"RainGod":["God of the Rain",250,""],"VortexSon":["Vortex Son",300,""],"BlossomFist":["Blossom Fist",180,""],"BodyFlicker":["Body Flicker",500,""],"ShadowStrategist":["Shadow Strategist",300,""],"RavenProdigy":["Raven Prodigy",600,""],"ModifiedVessel":["Modified Vessel",300,""],"MoonProgenitor":["Moon Progenitor",500,""],"PaleMonarch":["Pale Monarch",500,""],"HonoredOne":["Honored One",0,"dev"],"DuneWarden":["Dune Warden",400,""],"VerseBull":["Verse Bull",900,""],"GrassCutter":["Grass Cutter",900,""],"RainAngel":["Angel of the Rain",700,""],"LionHeiress":["Lion Heiress",750,""],"ScarletSuccessor":["Scarlet Successor",750,"early"],"ThirdFlame":["Third Flame",500,""],"TideButcher":["Tide Butcher",0,"dev"]}; // id: [name, Ryo price, "early" | "dev" | ""], written by analytics/gen_characters.py
+const RYO_NAMES = { Kill: "PvP kills", Missions: "Missions", StarterMissions: "Starter missions", Login: "Daily login", Gift: "Playtime gifts", Bounty: "Bounty board", Bandit: "Bandits", Group: "Group reward", Pack: "Ryo packs (Robux)", Starter: "Starter Pack (Robux)", Character: "Characters", Outfit: "Outfits", Cosmetic: "Cosmetics", Tool: "Tools", Code: "Codes", Delivery: "Deliveries", Referral: "Invites", Giftpack: "Gifted Ryo packs (Robux)", Vip: "VIP daily bonus", Ad: "Rewarded videos", Dev: "Dev panel", Other: "Other" };
 let chRows = [], chSort = { k: "sec", dir: -1 };
 const CH_COLS = [
-  ["name", "Character", "", (r) => esc(r.name) + (r.price ? ' <span class="muted">' + fmt(r.price) + " Ryo</span>" : ' <span class="muted">free</span>')],
+  ["name", "Character", "", (r) => esc(r.name) + ' <span class="muted">' + (r.state === "dev" ? "dev only" : (r.price ? fmt(r.price) + " Ryo" : r.state ? "" : "free") + (r.state === "early" ? (r.price ? " · " : "") + "Early Access" : "")) + "</span>"],
   ["sec", "Play time", "r", (r) => (r.sec >= 3600 ? (r.sec / 3600).toFixed(1) + " h" : Math.round(r.sec / 60) + " min")],
   ["share", "Share", "r", (r) => pct(r.share, 0)],
   ["picks", "Picks", "r", (r) => fmt(r.picks)],
@@ -1675,10 +1750,10 @@ const obShare = (n, d) => (d >= OB_MIN ? pct(n / d, 0) : d ? '<span class="muted
 function renderOnboarding(data, all) {
   const days = data.onboarding || [];
   const after = days.filter((r) => r.day >= YARD_DAY && (r.tut.start || 0) > 0);
-  // day buttons: since release + each day with yard data
+  // day picker: since release, then each day with yard data, newest first
   const opts = [["all", "Since release"]].concat(after.map((r) => [r.day, shortDay(r.day)]));
   if (!opts.some((o) => o[0] === obSel)) obSel = "all";
-  $("ob-days").innerHTML = opts.map((o) => '<button data-ob="' + o[0] + '" aria-pressed="' + (o[0] === obSel) + '">' + o[1] + "</button>").join("");
+  $("ob-days").innerHTML = opts.map((o, i, a) => (i ? a[a.length - i] : o)).map((o) => '<option value="' + o[0] + '"' + (o[0] === obSel ? " selected" : "") + ">" + (o[0] === "all" ? o[1] : longDay(o[0])) + "</option>").join("");
   const pick = obSel === "all" ? after : after.filter((r) => r.day === obSel);
   const t = obSum(pick, "tut"), k = obSum(pick, "k");
   const start = t.start || 0;
@@ -1722,7 +1797,7 @@ function renderOnboarding(data, all) {
   $("ob-pick").innerHTML = obBars(picks.map(([id, n]) => [OB_PICKS[id] || (CHARS[id] ? CHARS[id][0] : id), n]), pickTot, "No picks yet");
 
   // 4. ward
-  const ward = [["Attacked someone", t.wardAttacked || 0], ["Ran out", t.wardExpired || 0], ["Left the game", t.wardLeft || 0]];
+  const ward = [["Attacked someone", t.wardAttacked || 0], ["Ran out", t.wardExpired || 0], ["Left the game", t.wardLeft || 0], ["Turned it off", t.wardOpted || 0], ["Finished the guided fights", t.wardDone || 0], ["Stopped", t.wardStopped || 0]].filter((w) => w[1]);
   $("ob-ward").innerHTML = obBars(ward, ward.reduce((n, w) => n + w[1], 0), "No ward data yet");
 
   // 6. kills on first-session players
@@ -1766,10 +1841,8 @@ function obBars(items, total, empty) {
   return '<div class="rows">' + items.map(([label, n]) => '<div><div class="row-top"><span>' + esc(label) + '</span><span class="num">' + (total >= OB_MIN ? pct(n / total, 0) : "") + " <small>" + fmt(n) + "</small></span></div>" +
     '<div class="bar gold"><i style="width:' + ((n / total) * 100).toFixed(1) + '%"></i></div></div>').join("") + "</div>";
 }
-document.addEventListener("click", (e) => {
-  const b = e.target.closest ? e.target.closest("#ob-days button") : null;
-  if (!b) return;
-  obSel = b.dataset.ob;
+$("ob-days").addEventListener("change", (e) => {
+  obSel = e.target.value;
   if (last) render(last);
 });
 
@@ -1780,7 +1853,7 @@ function renderPlayers(data) {
   chRows = [...ch.entries()].map(([id, c]) => {
     const info = CHARS[id] || [id, 0];
     const sec = c.sec || 0, kills = c.kills || 0, deaths = c.deaths || 0;
-    return { id, name: info[0], price: info[1], sec, share: totalSec ? sec / totalSec : 0, picks: c.picks || 0, kills, deaths,
+    return { id, name: info[0], price: info[1], state: info[2], sec, share: totalSec ? sec / totalSec : 0, picks: c.picks || 0, kills, deaths,
       kd: deaths ? kills / deaths : kills ? kills : null, kpm: sec >= 300 ? kills / (sec / 600) : null,
       unlocks: c.unlocks || 0, short: c.short || 0, shortSum: c.shortSum || 0, quits: c.quits || 0 };
   });
@@ -1826,19 +1899,13 @@ function renderPlayers(data) {
 function renderCombat(data) {
   const all = {};
   for (const c of cGroup(data, "a:", () => "all").values()) cAdd(all, c);
-  const pairs = cGroup(data, "p:", (k) => k);
-  const pairAll = {};
-  for (const c of pairs.values()) cAdd(pairAll, c);
   const leaves = cGroup(data, "l:", (k) => k);
   const newLeave = leaves.get("1") || {}, oldLeave = leaves.get("0") || {};
 
   $("cb-hit").textContent = all.swing ? pct((all.hit || 0) / all.swing) : "–";
   $("cb-hit-d").textContent = all.swing ? fmt(all.hit || 0) + " hits from " + fmt(all.swing) + " swings · " + fmt(all.whiff || 0) + " whiffs" : "No combat reported yet";
   $("cb-bp").textContent = all.guard ? pct((all.bp || 0) / all.guard) : "–";
-  $("cb-bp-d").textContent = all.guard ? fmt(all.guard) + " blocks · " + fmt(all.bpw || 0) + " punishes missed · " + fmt(all.gb || 0) + " guard breaks" : "";
-  const pt = pairTrades(pairAll);
-  $("cb-clash").textContent = pt ? pct((pairAll.clash || 0) / pt) : "–";
-  $("cb-clash-d").textContent = pt ? fmt(pt) + " trades · " + fmt(pairAll.void || 0) + " voided · " + fmt(all.counter || 0) + " counter-hits" : "";
+  $("cb-bp-d").textContent = all.guard ? fmt(all.guard) + " blocks · " + fmt(all.bpw || 0) + " punishes missed" : "";
   $("cb-rage").textContent = newLeave.died ? pct((newLeave.rage || 0) / newLeave.died) : "–";
   $("cb-rage-d").textContent = newLeave.died
     ? "left within 30 s of a PvP death, of " + fmt(newLeave.died) + " who died · all players " + pc((newLeave.rage || 0) + (oldLeave.rage || 0), (newLeave.died || 0) + (oldLeave.died || 0)).replace(/<[^>]+>/g, "")
@@ -1848,45 +1915,32 @@ function renderCombat(data) {
   const byPing = cGroup(data, "a:", (k) => k.split("|")[0]);
   const pings = ["lo", "mid", "hi"].filter((k) => byPing.has(k));
   $("t-cb-ping").innerHTML = pings.length
-    ? '<table><thead><tr><th>Ping</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th><th class="r">Punish whiffs</th><th class="r">Guard breaks</th><th class="r">Trades clash</th><th class="r">Voided</th><th class="r">Dropped / 100 hits</th><th class="r">Confirm solo</th><th class="r">Confirm trade</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>Ping</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th><th class="r">Punish whiffs</th><th class="r">Dropped / 100 hits</th><th class="r">Confirm time</th></tr></thead><tbody>' +
       pings.map((k) => {
-        const c = byPing.get(k), tr = actorTrades(c);
+        const c = byPing.get(k);
         return "<tr><td>" + PING_NAME[k] + '</td><td class="r num">' + fmt(c.swing || 0) + '</td><td class="r num">' + pc(c.hit || 0, c.swing || 0) +
-          '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + '</td><td class="r num">' + fmt(c.bpw || 0) + '</td><td class="r num">' + fmt(c.gb || 0) +
-          '</td><td class="r num">' + pc(c.clash || 0, tr) + '</td><td class="r num">' + pc(c.void || 0, tr) +
+          '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + '</td><td class="r num">' + fmt(c.bpw || 0) +
           '</td><td class="r num">' + (c.hit ? ((drops(c) / c.hit) * 100).toFixed(1) : '<span class="muted">–</span>') +
-          '</td><td class="r num">' + ms(hpct(c, "cs", 0.95, 20)) + '</td><td class="r num">' + ms(hpct(c, "ct", 0.95, 20)) + "</td></tr>";
+          '</td><td class="r num">' + ms(hpct(c, "cs", 0.95, 20)) + "</td></tr>";
       }).join("") + "</tbody></table>"
     : '<div class="empty">No combat in this range</div>';
 
-  // ping pairs
-  const order = ["lo-lo", "lo-mid", "lo-hi", "mid-mid", "mid-hi", "hi-hi"].filter((k) => pairs.has(k));
-  const pairName = (k) => k.split("-").map((x) => PING_NAME[x] || x).join(" vs ");
-  $("t-cb-pairs").innerHTML = order.length
-    ? '<table><thead><tr><th>Pair</th><th class="r">Trades</th><th class="r">Clean wins</th><th class="r">Clash</th><th class="r">Voided</th><th class="r">Timed out</th><th class="r">Repeat clashes</th></tr></thead><tbody>' +
-      order.map((k) => {
-        const c = pairs.get(k), n = pairTrades(c);
-        return "<tr><td>" + esc(pairName(k)) + '</td><td class="r num">' + fmt(n) + '</td><td class="r num">' + pc(c.win || 0, n) + '</td><td class="r num">' + pc(c.clash || 0, n) +
-          '</td><td class="r num">' + pc(c.void || 0, n) + '</td><td class="r num">' + fmt(c.tout || 0) + '</td><td class="r num">' + fmt(c.chain2 || 0) + "</td></tr>";
-      }).join("") + "</tbody></table>"
-    : '<div class="empty">No player trades in this range</div>';
-
   // input type x first session
   const split = cGroup(data, "a:", (k) => { const p = k.split("|"); return (p[1] || "unknown") + "|" + (p[2] || "0"); });
-  const splitKeys = [...split.keys()].sort((a, b) => (split.get(b).swing || 0) - (split.get(a).swing || 0));
+  const splitKeys = [...split.keys()].filter((k) => split.get(k).swing > 0).sort((a, b) => (split.get(b).swing || 0) - (split.get(a).swing || 0));
   $("t-cb-split").innerHTML = splitKeys.length
-    ? '<table><thead><tr><th>Players</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th><th class="r">Trades clash</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>Players</th><th class="r">Swings</th><th class="r">Hit</th><th class="r">Blocks punished</th></tr></thead><tbody>' +
       splitKeys.map((k) => {
         const [inp, nw] = k.split("|"), c = split.get(k);
         return "<tr><td>" + esc(INPUT_NAME[inp] || inp) + (nw === "1" ? ' <span class="muted">first session</span>' : "") + '</td><td class="r num">' + fmt(c.swing || 0) +
-          '</td><td class="r num">' + pc(c.hit || 0, c.swing || 0) + '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + '</td><td class="r num">' + pc(c.clash || 0, actorTrades(c)) + "</td></tr>";
+          '</td><td class="r num">' + pc(c.hit || 0, c.swing || 0) + '</td><td class="r num">' + pc(c.bp || 0, c.guard || 0) + "</td></tr>";
       }).join("") + "</tbody></table>"
     : '<div class="empty">No combat in this range</div>';
 
   // dropped strings by combo hit, rejects by reason
   const dropRows = Object.keys(all).filter((k) => k.slice(0, 4) === "drop").map((k) => ({ key: k, label: "Hit " + k.slice(4), value: all[k] })).sort((a, b) => a.key.localeCompare(b.key));
   rankList($("b-cb-drop"), dropRows, { empty: "No dropped strings" });
-  const rejRows = Object.keys(all).filter((k) => k.slice(0, 3) === "rej").map((k) => ({ key: k, label: k.slice(3).replace(/([a-z])([A-Z])/g, "$1 $2"), value: all[k] })).sort((a, b) => b.value - a.value).slice(0, 8);
+  const rejRows = Object.keys(all).filter((k) => k.slice(0, 3) === "rej").map((k) => ({ key: k, label: REJECT_NAME[k.slice(3).toLowerCase()] || k.slice(3), value: all[k] })).sort((a, b) => b.value - a.value).slice(0, 8);
   rankList($("b-cb-rej"), rejRows, { empty: "No rejected inputs" });
 
   // kills (k:<victim ping>|<awakened>)
@@ -1897,9 +1951,6 @@ function renderCombat(data) {
   const facts = [
     ["Median fight length", "start of the fight to the kill", fightMed == null ? "–" : "≤ " + fightMed + " s"],
     ["Average fight length", "", kAll.fightN ? (kAll.fightSum / kAll.fightN).toFixed(1) + " s" : "–"],
-    ["Combo damage, 90th percentile", "% of base health, not awakened · goal at most 45%", (() => { const x = hpct(base, "m", 0.9, 5); return x == null ? "–" : "≤ " + x + "%"; })()],
-    ["Combo damage, awakened", "90th percentile · goal at most 55%", (() => { const x = hpct(awk, "m", 0.9, 5); return x == null ? "–" : "≤ " + x + "%"; })()],
-    ["Evasives per fight", "used by the victim", kAll.kills && kAll.evUsed != null ? (kAll.evUsed / kAll.kills).toFixed(2) : "–"],
     ["First-session victims", "", kAll.kills ? pct((kAll.newVictim || 0) / kAll.kills) : "–"],
   ];
   $("cb-kills").innerHTML = kAll.kills
@@ -1965,18 +2016,30 @@ document.addEventListener("click", (e) => {
 });
 
 function renderRobux(data) {
-  const items = data.items.length
-    ? data.items.map((x) => ({ key: x.key, value: Math.round(x.robux * 0.7), count: x.count, kind: x.kind }))
-    : (data.breakdowns.ProductKey || []).map((x) => ({ key: itemName(x.key), value: x.value }));
+  // Roblox's own per-item sales: every sale, the ones our game can't see too
+  // (private servers, VIP, commission on avatar items). Sale counts are ours.
+  const names = itemNames(), counts = new Map((data.items || []).map((x) => [itemName(x.key), x]));
+  let items;
+  if ((data.products || []).length) {
+    const avatar = { key: "Avatar items (commission)", value: 0, n: 0 };
+    items = [];
+    for (const p of data.products) {
+      const key = itemName(p.key), c = counts.get(key);
+      if (names.has(key) || SPECIAL_ITEM.test(p.key)) items.push({ key, value: p.value, count: c && c.count, kind: c && c.kind });
+      else { avatar.value += p.value; avatar.n++; }
+    }
+    if (avatar.n) items.push({ ...avatar, kind: fmt(avatar.n) + " items people tried on and bought in game" });
+    items.sort((a, b) => b.value - a.value);
+  } else items = (data.items || []).map((x) => ({ key: itemName(x.key), value: Math.round(x.robux * 0.7), count: x.count, kind: x.kind }));
   const all = items.filter((r) => r.value > 0 && !/RESERVED/.test(r.key));
   const total = all.reduce((n, r) => n + r.value, 0), best = all.length ? Math.max(...all.map((r) => r.value)) : 0;
   const shown = all.filter((r) => hits(r.key, r.kind || ""));
   const shownSum = shown.reduce((n, r) => n + r.value, 0);
   $("items-hint").textContent = q
     ? shown.length + " of " + all.length + " items · " + rbx(shownSum) + " (" + pct(share(shownSum, total) || 0, 0) + " of earnings)"
-    : "Robux earned in the selected range · click one to see its sales";
+    : "Robux earned in the selected range, as Roblox counts it: " + rbx(total) + ". Click an item to see its latest sales";
   rankList($("t-items"), shown, {
-    gold: true, total, best, value: (r) => rbx(r.value), label: (r) => itemIcon(r.key) + hl(itemName(r.key)),
+    gold: true, total, best, value: (r) => rbx(r.value), label: (r) => itemIcon(r.key) + hl(r.key),
     empty: q ? 'No items match "' + q + '"' : "No sales in this range",
     active: q,
     pick: (k) => { q = q === k ? "" : k; qEl.value = q; renderRobux(data); },
@@ -1984,8 +2047,7 @@ function renderRobux(data) {
       [css("--gold"), "Earned", rbx(r.value) + " · " + usd(r.value)],
       ["", "Share of earnings", pct(r.value / tot)],
       ["", "Rank", "#" + (all.indexOf(r) + 1) + " of " + all.length],
-      r.count && ["", "Sales", fmt(r.count)],
-      r.count && ["", "Per sale", rbx(r.value / r.count)],
+      r.count && ["", "Sales our game saw", fmt(r.count)],
       r.kind && ["", "Type", r.kind],
     ], q === r.key ? "Click again to clear the filter" : "Click to filter recent sales"),
   });
@@ -2042,7 +2104,7 @@ function renderVip(data) {
     ["Ever subscribed", fmt(v.ever)],
   ];
   const label = { new: "Subscribed", resub: "Came back", cancel: "Turned off renewal", uncancel: "Turned renewal back on", lapse: "Subscription ended" };
-  $("vip-body").innerHTML = '<div class="facts">' + facts.map((f) => '<div class="fact"><span>' + f[0] + '</span><span class="num">' + f[1] + "</span></div>").join("") + "</div>" +
+  $("vip-body").innerHTML = '<div class="facts cols">' + facts.map((f) => '<div class="fact"><span>' + f[0] + '</span><span class="num">' + f[1] + "</span></div>").join("") + "</div>" +
     (v.recent && v.recent.length ? '<table style="margin-top:16px"><thead><tr><th>When</th><th>What happened</th></tr></thead><tbody>' +
       v.recent.map((r) => "<tr><td>" + new Date(r.t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(label[r.ev] || r.ev) + "</td></tr>").join("") + "</tbody></table>" : "");
 }
@@ -2085,11 +2147,14 @@ function renderDiscovery(data, rows, todayKey) {
 
   homeChart($("c-home"), home);
 
-  const th = D.thumbs || [];
+  const H = D.homeThumbs || {}, th = (H.list || []).slice().sort((a, b) => (b.imp || 0) - (a.imp || 0)), shownAll = th.reduce((n, t) => n + (t.imp || 0), 0);
   $("th-hint").textContent = th.length
-    ? th.length + " on the game page now. Roblox doesn't give per-thumbnail stats to API keys, so these numbers cover all of them together"
-    : "Thumbnails appear after the next discovery sync";
-  $("th-list").innerHTML = th.map((t, i) => '<figure><a href="https://create.roblox.com/dashboard/creations/experiences/10776406739/places/places" target="_blank" rel="noopener"><img loading="lazy" alt="Thumbnail ' + (i + 1) + '" src="' + esc(t.url) + '"></a><figcaption>' + (i === 0 ? "First · " : "#" + (i + 1) + " · ") + esc(t.id) + "</figcaption></figure>").join("");
+    ? "The " + th.length + " Roblox is showing on Home now" + (H.from ? ", " + shortDay(H.from) + (H.to !== H.from ? " to " + shortDay(H.to) : "") + ": days all of them ran" : "") + ". Rate is qualified plays per time shown. Times shown counts repeat views, so it reads lower than QPTR above"
+    : "Appears after the next discovery sync";
+  $("th-list").innerHTML = th.map((t, i) => '<figure><img loading="lazy" alt="Home thumbnail ' + (i + 1) + '" src="' + esc(t.url) + '"><figcaption><b class="num">' + (t.imp ? pct((t.qplays || 0) / t.imp, 2) : "–") + "</b>" + fmt(t.qplays || 0) + " plays · " + fmt(t.imp || 0) + " shown" + (shownAll ? " (" + pct((t.imp || 0) / shownAll, 0) + ")" : "") + ((t.qplays || 0) < 50 ? "<br>Too few plays to judge" : "") + "</figcaption></figure>").join("");
+  const tg = D.thumbs || [];
+  $("tg-hint").textContent = tg.length ? "On the game page (a separate set, in store order)" : "";
+  $("tg-list").innerHTML = tg.map((t, i) => '<figure><img loading="lazy" alt="Game page thumbnail ' + (i + 1) + '" src="' + esc(t.url) + '"></figure>').join("");
 
   const src = (D.src || []).filter((r) => !/RESERVED/.test(r.key));
   $("t-src").innerHTML = src.length ? '<table><thead><tr><th>Where they saw it</th><th class="r">Shown</th><th class="r">Clicked</th><th class="r">Click rate</th><th class="r">Played</th><th class="r">Qualified plays</th><th class="r">QPTR</th></tr></thead><tbody>' +
@@ -2104,7 +2169,7 @@ function homeChart(el, rows) {
   const { g: grid, Y } = frame(w, h, pl, pr, pt, pb, yMax, step);
   let g = grid, hits = "";
   const slot = (w - pl - pr) / rows.length, bw = Math.max(3, Math.min(32, slot * 0.66));
-  const every = Math.ceil(rows.length / 10);
+  const every = labelEvery(slot);
   const gold = css("--gold"), retC = css("--ret"), tips = [];
   rows.forEach((r, i) => {
     const x = pl + slot * i + (slot - bw) / 2, cx = x + bw / 2;
@@ -2119,10 +2184,144 @@ function homeChart(el, rows) {
       ["", "Played", fmt(r.plays || 0)],
       ["", "Qualified plays", fmt(r.qplays || 0)],
       ["", "QPTR", pct(r.qptr != null ? r.qptr : (r.qplays || 0) / r.imp, 2)],
-    ], "Unique people, from Roblox"));
+    ], "Unique people that day, from Roblox"));
   });
   el.innerHTML = '<div class="legend"><span><i style="background:' + retC + '"></i>Shown</span><span><i style="background:' + gold + '"></i>Clicked</span></div>' + svg(w, h, g + hits, "Home recommendation impressions per day");
   barHover(el, tips);
+}
+
+// ---------------------------------------------------------------- benchmarks
+// Creator Hub's "Benchmarks based on action genre" (rpc benchmarks). A 7 day
+// average there is a total over the 7 days: minutes / players, returning /
+// joined, payers / players, Robux / payers (play-through: plain average).
+// "live" ends now instead of 2 days ago: Roblox's day where it has published
+// one, our own counts where it hasn't, today as far as it has got and the
+// oldest day fading out in step. Against 13 past days, the live number at the
+// end of a day was on average 0.5 to 1.3% off what Roblox published later.
+let bench = null, benchMode = "live";
+$("hub-mode").addEventListener("change", (e) => { benchMode = e.target.value; renderBench(); });
+const dayBack = (day, n) => dayKey(Date.parse(day + "T00:00:00Z") - n * 86400000);
+// read: where Creator Hub put this game between the marks on 2026-12-27, as
+// [our number, 50th, 90th, percentile]; it fits the curve in percentileOf
+const HUB = [
+  { id: "AveragePlayTimeMinutesPerDAU", name: "Average playtime (7 day average)", fmt: (v) => v.toFixed(1) + " min", read: [18.618, 15.156, 40.303, 60] },
+  { id: "ForwardD1Retention", name: "Day 1 retention (7 day average)", fmt: (v) => pct(v, 2), read: [0.0712, 0.08013, 0.1376, 40], info: "New players who came back the day after they first joined" },
+  { id: "ForwardD7Retention", name: "Day 7 retention (7 day average)", fmt: (v) => pct(v, 2), read: [0.0196, 0.0119, 0.0332, 68] },
+  { id: "PayingUsersCVR", name: "Payer conversion rate (7 day average)", fmt: (v) => pct(v, 2), read: [0.00886, 0.004336, 0.019851, 72] },
+  { id: "AverageRevenuePerPayingUser", name: "Average revenue per paying user (7 day average)", robux: true, fmt: (v) => v.toFixed(1), mark: (v) => (v >= 200 ? v.toFixed(0) : v.toFixed(1)), read: [212.18, 147.59, 510.99, 63] },
+  { id: "RFYPlayThroughRate", name: "Play through rate (7 day moving average)", fmt: (v) => pct(v, 2), read: [0.01531, 0.015956, 0.041881, 48], info: "Of the people shown the game in Home recommendations, those who went on to play it" },
+];
+
+// { now, before, ours: days that use our own counts, end: last day }
+function benchValue(B, id, mode) {
+  const R = B.rbx || {}, own = B.own || {}, rb = (m, d) => (R[m] || {})[d];
+  const live = mode === "live", f = B.elapsed, today = B.today;
+  const gap = id === "ForwardD1Retention" ? 1 : id === "ForwardD7Retention" ? 7 : 0;
+  const end = live ? dayBack(today, gap) : Object.keys((B.marks || {})[id] || {}).sort().pop();
+  if (!end) return null;
+  const isNow = (d) => live && d === end;
+  const sumOver = (days, get) => days.reduce((n, d) => n + (get(d) || 0), 0);
+  const known = (m, n) => Object.keys(R[m] || {}).filter((d) => d < today).sort().slice(-n);
+  let day; // day => [numerator, denominator, from Roblox?]
+  if (id === "AveragePlayTimeMinutesPerDAU") {
+    day = (d) => {
+      const v = rb(id, d), n = rb("DailyActiveUsers", d), o = own[d] || {};
+      if (v != null && !isNow(d)) return [v * (n ?? o.dau), n ?? o.dau, true];
+      return [(o.sec || 0) / 60, o.dau || 0, false];
+    };
+  } else if (gap) {
+    // yesterday's joiners count only as far as today's return visits usually
+    // are by now (the nightly curve), or the morning would read far too low
+    const curve = ((B.seen || {})["d" + gap] || []), h = f * 24, i = Math.min(23, Math.floor(h));
+    const seen = curve.length === 25 ? curve[i] + (curve[i + 1] - curve[i]) * (h - i) : f;
+    day = (d) => {
+      const o = own[d] || {}, n = (B.rbxNew || {})[d] || o.size || 0, v = rb(id, d);
+      if (v != null && !isNow(d)) return [v * n, n, true];
+      return [o["d" + gap] || 0, (o.size || 0) * (isNow(d) ? seen : 1), false];
+    };
+    day.fade = seen;
+  } else if (id === "RFYPlayThroughRate") {
+    const home = B.home || {}, k = known(id, 7).filter((d) => home[d]);
+    const scale = sumOver(k, (d) => rb(id, d)) / sumOver(k, (d) => home[d]);
+    day = (d) => { const v = rb(id, d); return v != null && !isNow(d) ? [v, 1, true] : home[d] && scale ? [home[d] * scale * (isNow(d) ? f : 1), isNow(d) ? f : 1, false] : [0, 0, false]; };
+  } else {
+    // our game can't see every payer (private servers, avatar items): scaled by
+    // how many Roblox counted on the last 14 days it published
+    const k = known("PayingUsers", 14).filter((d) => own[d] && own[d].payers);
+    const scale = sumOver(k, (d) => rb("PayingUsers", d)) / sumOver(k, (d) => own[d].payers) || 1;
+    const payers = (d) => (rb("PayingUsers", d) != null && !isNow(d) ? [rb("PayingUsers", d), true] : [((own[d] || {}).payers || 0) * scale, false]);
+    day = id === "PayingUsersCVR"
+      ? (d) => { const [p, pub] = payers(d), c = rb(id, d); return [p, pub && c ? p / c : rb("DailyActiveUsers", d) && !isNow(d) ? rb("DailyActiveUsers", d) : (own[d] || {}).dau || 0, pub]; }
+      : (d) => { const [p, pub] = payers(d); return [pub && rb("DailyRevenue", d) != null ? rb("DailyRevenue", d) : Math.max(rb("ItemMonetizationRevenue", d) || 0, (B.sales || {})[d] || 0), p, pub]; };
+  }
+  const window7 = (last, current) => {
+    let n = 0, m = 0; const ours = [];
+    for (let i = 0; i <= (live ? 7 : 6); i++) {
+      const d = dayBack(last, i), [a, b, pub] = day(d);
+      // the day in progress counts as far as it has got; the oldest day makes
+      // up the rest, so it is always 7 days. A week back every day is complete
+      const at = day.fade ?? f, w = !live ? 1 : i === 7 ? 1 - at : i === 0 && !current ? at : 1;
+      n += a * w; m += b * w;
+      if (!pub && w > 0) ours.push(d);
+    }
+    return { v: m ? n / m : null, ours };
+  };
+  const now = window7(end, true), before = window7(dayBack(end, 7), false);
+  return { now: now.v, before: before.v, ours: now.ours.sort(), end };
+}
+
+// Roblox gives the 50th and 90th marks only. These numbers spread out about
+// log-normally, which puts us within a few places of Creator Hub's own
+// percentile; `read` then corrects the curve to pass through its real ones.
+const probit = (p) => { let lo = -4, hi = 4; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (phi(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; };
+const phi = (z) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), q = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
+function percentileOf(v, p50, p90, read) {
+  if (!(v > 0 && p50 > 0 && p90 > p50)) return null;
+  const Z90 = 1.28155, raw = (x, a, b) => (Math.log(x / a) / Math.log(b / a)) * Z90;
+  const a = raw(read[0], read[1], read[2]), b = probit(read[3] / 100);
+  let z = raw(v, p50, p90);
+  if (a > 0 && z > 0 && z < Z90) z = z < a ? (z * b) / a : b + ((z - a) / (Z90 - a)) * (Z90 - b);
+  else if (a < 0 && z < 0) z = (z * b) / a;
+  return Math.min(99, Math.max(1, Math.round(phi(z) * 100)));
+}
+const nth = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const hubColor = (p) => {
+  const stops = [[0, 224, 86, 74], [20, 224, 160, 60], [40, 175, 196, 81], [48, 149, 196, 92], [50, 126, 196, 101], [100, 126, 196, 101]];
+  const i = Math.max(1, stops.findIndex((s) => s[0] >= p)), [a, b] = [stops[i - 1], stops[i]], t = (p - a[0]) / (b[0] - a[0]);
+  return "rgb(" + [1, 2, 3].map((k) => Math.round(a[k] + (b[k] - a[k]) * t)).join(",") + ")";
+};
+const HUB_SEG = [[0, 50, 0, 49.2], [50, 90, 50.8, 38.4], [90, 100, 90.8, 9.2]]; // percentile from, to, left %, width %
+const ROBUX_ICON = '<svg viewBox="0 0 20 20" fill="none" stroke="#d5d7dd" stroke-width="1.6" stroke-linejoin="round" aria-label="Robux"><path d="M10 1.3 17.5 5.65v8.7L10 18.7 2.5 14.35v-8.7z"/><path d="M10 4.6 14.7 7.3v5.4L10 15.4 5.3 12.7V7.3z"/><path d="M8.3 8.3h3.4v3.4H8.3z" fill="#d5d7dd" stroke="none"/></svg>';
+const INFO_ICON = '<circle cx="10" cy="10" r="8" fill="none" stroke="#f7f7f8" stroke-width="1.5"/><path d="M10 9v5M10 6v1.3" stroke="#f7f7f8" stroke-width="1.6"/>';
+function renderBench() {
+  if (!bench) return;
+  const live = benchMode === "live", ours = new Set(), ends = [];
+  $("hub-grid").innerHTML = HUB.map((c) => {
+    const r = benchValue(bench, c.id, benchMode), marks = (bench.marks || {})[c.id] || {}, md = Object.keys(marks).sort().pop();
+    if (!r || r.now == null || !md) return '<div class="hub-card"><div class="hub-t">' + c.name + '</div><div class="hub-v">–</div><p class="hub-foot">Appears after the next sync</p></div>';
+    const [p50, p90] = marks[md], p = percentileOf(r.now, p50, p90, c.read), ch = r.before ? r.now / r.before - 1 : null, mf = c.mark || c.fmt;
+    if (!/Retention/.test(c.id)) r.ours.forEach((d) => ours.add(d));
+    if (!/Retention/.test(c.id)) ends.push(r.end);
+    const seg = HUB_SEG.find((s) => p <= s[1]) || HUB_SEG[2], x = seg[2] + ((p - seg[0]) / (seg[1] - seg[0])) * seg[3], col = hubColor(p);
+    const hub = live && benchValue(bench, c.id, "hub");
+    const tip = tt(c.name.replace(/ \(.*/, ""), [
+      ["", live ? "Live" : "Now", c.fmt(r.now)],
+      ["", "7 days before", r.before ? c.fmt(r.before) : "–"],
+      hub && hub.now != null && ["", "Creator Hub, to " + shortDay(hub.end), c.fmt(hub.now)],
+      ["", "Genre marks from", shortDay(md)],
+    ], /Retention/.test(c.id) ? "Players who first joined " + shortDay(dayBack(r.end, 6)) + " to " + shortDay(r.end) : r.ours.length ? "Our own counts for " + r.ours.map(shortDay).join(", ") : "All from Roblox");
+    return '<div class="hub-card" data-tip="' + esc(tip) + '"><div class="hub-t">' + c.name + "</div>" +
+      (c.info ? '<svg class="hub-i" viewBox="0 0 20 20" data-tip="' + esc(tt(c.name.replace(/ \(.*/, ""), [], c.info)) + '">' + INFO_ICON + "</svg>" : "") +
+      '<div class="hub-v">' + (c.robux ? ROBUX_ICON : "") + c.fmt(r.now) + (ch == null ? "" : '<span class="hub-d' + (ch >= 0 ? " up" : "") + '">' + (ch >= 0 ? "↑ " : "↓ ") + pct(Math.abs(ch)) + "</span>") + "</div>" +
+      '<div class="hub-bar">' + HUB_SEG.map(([a, b, l, w]) => '<i style="left:' + l + "%;width:" + w + '%"><i style="width:' + Math.max(0, Math.min(1, (p - a) / (b - a))) * 100 + "%;background:" + col + '"></i></i>').join("") +
+      '<span style="left:' + x + '%">' + nth(p) + '</span><em style="left:' + x + '%"></em></div>' +
+      '<div class="hub-marks"><div style="left:50%">50th<br>' + mf(p50) + '</div><div style="left:90%">90th<br>' + mf(p90) + "</div></div></div>";
+  }).join("");
+  const until = ends.sort().pop();
+  $("hub-sub").textContent = live ? "The last 7 days up to now, compared with the 7 before" : "Roblox's own numbers, up to " + shortDay(until) + ", as Creator Hub shows them";
+  $("hub-foot").textContent = (live
+    ? "Creator Hub is about two days behind. Here, days Roblox has published use its numbers, and " + [...ours].sort().map(shortDay).join(" and ") + " use the game's own live counts. Tested on 13 past days, that ends each day about 1% from what Roblox publishes later; early in the day it can be 5% off or more, most of all day 7 retention and payers. "
+    : "") + "The 50th and 90th marks come from Roblox. It doesn't share our exact percentile, so that one is worked out from the marks and can be a few places off.";
 }
 
 let resizeTimer = 0;
